@@ -1,0 +1,33 @@
+[project]
+name = "mcp-devops"
+version = "0.1.0"
+description = "DevOps MCP Server"
+license = "Apache-2.0"
+authors = [
+  { name = "CNOE Contributors", email = "info@cnoe.io" }
+]
+readme = "README.md"
+requires-python = ">=3.13,<4.0"
+dependencies = [
+  "httpx==0.28.1",
+  "python-dotenv==1.2.1",
+  "pydantic==2.12.5",
+  "mcp==1.21.0",
+  "fastmcp==2.13.3",
+  "typing-extensions==4.15.0",
+]
+
+[tool.poetry.scripts]
+mcp_devops = "mcp_devops.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 140
+indent-width = 2
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["F403"]
