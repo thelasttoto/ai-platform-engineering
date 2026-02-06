@@ -1,0 +1,72 @@
+# Copyright 2025 CNOE
+# SPDX-License-Identifier: Apache-2.0
+
+"""DevOps Agent implementation using common A2A base classes."""
+
+import os
+from typing import Literal
+from pydantic import BaseModel
+
+from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import (
+    BaseLangGraphAgent,
+)
+from ai_platform_engineering.utils.subagent_prompts import load_subagent_prompt_config
+from cnoe_agent_utils.tracing import trace_agent_stream
+
+
+class ResponseFormat(BaseModel):
+    """Respond to the user in this format."""
+
+    status: Literal["input_required", "completed", "error"] = "input_required"
+    message: str
+
+
+# Load prompt configuration from YAML
+_prompt_config = load_subagent_prompt_config("devops")
+
+
+class DevOpsAgent(BaseLangGraphAgent):
+    """DevOps Agent for operations and automation assistance."""
+
+    SYSTEM_INSTRUCTION = _prompt_config.get_system_instruction()
+
+    RESPONSE_FORMAT_INSTRUCTION = _prompt_config.response_format_instruction
+
+    def get_agent_name(self) -> str:
+        """Return the agent's name."""
+        return "devops"
+
+    def get_system_instruction(self) -> str:
+        """Return the system instruction for the agent."""
+        return self.SYSTEM_INSTRUCTION
+
+    def get_response_format_instruction(self) -> str:
+        """Return the response format instruction."""
+        return self.RESPONSE_FORMAT_INSTRUCTION
+
+    def get_response_format_class(self) -> type[BaseModel]:
+        """Return the response format class."""
+        return ResponseFormat
+
+    def get_mcp_config(self, server_path: str) -> dict:
+        """Return MCP configuration for DevOps (no MCP server for now)."""
+        # DevOps agent has no tools/MCP server yet
+        return {}
+
+    def get_tool_working_message(self) -> str:
+        """Return message shown when calling tools."""
+        return _prompt_config.tool_working_message
+
+    def get_tool_processing_message(self) -> str:
+        """Return message shown when processing tool results."""
+        return _prompt_config.tool_processing_message
+
+    @trace_agent_stream("devops")
+    async def stream(self, query: str, sessionId: str, trace_id: str = None):
+        """
+        Stream responses with devops-specific tracing.
+
+        Overrides the base stream method to add agent-specific tracing decorator.
+        """
+        async for event in super().stream(query, sessionId, trace_id):
+            yield event

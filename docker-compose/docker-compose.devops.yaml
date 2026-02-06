@@ -1,0 +1,58 @@
+# ============================================================================
+# CAIPE - DevOps Agent Docker Compose Configuration
+# ============================================================================
+# This docker-compose file provides the DevOps agent service configuration.
+#
+# Usage:
+#   docker compose -f docker-compose.yaml --profile devops up
+#
+# Or with the standalone file:
+#   docker compose -f docker-compose/docker-compose.devops.yaml up
+# ============================================================================
+
+services:
+  # DevOps Agent
+  agent-devops:
+    image: ghcr.io/cnoe-io/agent-devops:${IMAGE_TAG:-stable}
+    container_name: agent-devops
+    volumes:
+      - ../charts/ai-platform-engineering/data/prompt_config.devops_agent.yaml:/app/prompt_config.devops_agent.yaml
+    env_file:
+      - ../.env
+    ports:
+      - "8014:8000"
+    environment:
+      # A2A transport configuration
+      - A2A_TRANSPORT=${A2A_TRANSPORT:-p2p}
+      - SLIM_ENDPOINT=${SLIM_ENDPOINT:-http://slim-dataplane:46357}
+      
+      # Tracing configuration
+      - ENABLE_TRACING=${ENABLE_TRACING:-false}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST:-http://langfuse-web:3000}
+      
+      # LLM Configuration (inherited from .env)
+      - LLM_PROVIDER=${LLM_PROVIDER:-azure-openai}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION}
+      - AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_ENDPOINT=${OPENAI_ENDPOINT}
+      - OPENAI_MODEL_NAME=${OPENAI_MODEL_NAME}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_BEDROCK_MODEL_ID=${AWS_BEDROCK_MODEL_ID}
+      - AWS_BEDROCK_PROVIDER=${AWS_BEDROCK_PROVIDER}
+      
+      # Metrics
+      - METRICS_ENABLED=${METRICS_ENABLED:-false}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/.well-known/agent-card.json"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

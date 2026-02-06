@@ -1,0 +1,70 @@
+# --- Python virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Python cache files ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.cache
+
+# --- Testing ---
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# --- Linting / formatting ---
+.ruff_cache/
+.flake8
+.pylintrc
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Environment ---
+.env
+.env.local
+
+# --- Logs ---
+*.log
+
+# --- MCP (if any) ---
+mcp/
+
+# --- Other ---
+*.bak
+*.tmp
+.uv/
+uv.lock

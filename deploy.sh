@@ -34,6 +34,7 @@ USE_SLIM=false
 [ "$ENABLE_BACKSTAGE" = "true" ] && PROFILES="$PROFILES,backstage"
 [ "$ENABLE_ARGOCD" = "true" ] && PROFILES="$PROFILES,argocd"
 [ "$ENABLE_CONFLUENCE" = "true" ] && PROFILES="$PROFILES,confluence"
+[ "$ENABLE_DEVOPS" = "true" ] && PROFILES="$PROFILES,devops"
 [ "$ENABLE_JIRA" = "true" ] && PROFILES="$PROFILES,jira"
 [ "$ENABLE_KOMODOR" = "true" ] && PROFILES="$PROFILES,komodor"
 [ "$ENABLE_PAGERDUTY" = "true" ] && PROFILES="$PROFILES,pagerduty"
