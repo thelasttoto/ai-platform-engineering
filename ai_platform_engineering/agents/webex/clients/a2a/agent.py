@@ -13,12 +13,10 @@ from ai_platform_engineering.utils.a2a_common.a2a_remote_agent_connect import (
 
 AGENT_HOST = os.getenv("WEBEX_AGENT_HOST", "localhost")
 AGENT_PORT = os.getenv("WEBEX_AGENT_PORT", "8000")
-agent_url = f'http://{AGENT_HOST}:{AGENT_PORT}'
+agent_url = f"http://{AGENT_HOST}:{AGENT_PORT}"
 
 agent_card = create_agent_card(agent_url)
-tool_map = {
-    agent_card.name: agent_skill.examples
-}
+tool_map = {agent_card.name: agent_skill.examples}
 
 # initialize the flavor profile tool with the farm agent card
 a2a_remote_agent = A2ARemoteAgentConnectTool(

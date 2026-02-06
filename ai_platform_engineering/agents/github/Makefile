@@ -11,4 +11,4 @@ AGENT_NAME = github
 include ../common.mk
 
 run-a2a: setup-venv check-env uv-sync ## Run A2A agent with uvicorn
-	uv run python -m $(AGENT_PKG_NAME) --host 0.0.0.0 --port $${A2A_PORT:-8000}
+	export PYTHONPATH=../../..:$$PYTHONPATH; uv run python -m $(AGENT_PKG_NAME) --host 0.0.0.0 --port 8001

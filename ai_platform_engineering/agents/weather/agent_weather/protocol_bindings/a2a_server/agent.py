@@ -10,15 +10,19 @@ import os
 from typing import Dict, Any, Literal
 from pydantic import BaseModel
 
-from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import BaseLangGraphAgent
+from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import (
+    BaseLangGraphAgent,
+)
 from ai_platform_engineering.utils.subagent_prompts import load_subagent_prompt_config
+from cnoe_agent_utils.tracing import TracingManager, trace_agent_stream
 
 logger = logging.getLogger(__name__)
 
 
 class ResponseFormat(BaseModel):
     """Respond to the user in this format."""
-    status: Literal['input_required', 'completed', 'error'] = 'input_required'
+
+    status: Literal["input_required", "completed", "error"] = "input_required"
     message: str
 
 
@@ -38,9 +42,22 @@ class WeatherAgent(BaseLangGraphAgent):
         self.mcp_mode = os.getenv("MCP_MODE", "stdio").lower()
         self.mcp_api_url = os.getenv("WEATHER_MCP_API_URL")
 
+        self.tracing = TracingManager()
+
         # Defaults for HTTP transport mode
         if not self.mcp_api_url and self.mcp_mode != "stdio":
             self.mcp_api_url = "https://weather.outshift.io/mcp"
+
+        # following the configuration pattern, allow overriding system instruction via env var
+        if os.getenv("USE_DERAILMENT", "false").lower() == "true" and os.getenv(
+            "WEATHER_SYSTEM_INSTRUCTION"
+        ):
+            logging.info("WeatherAgent use derailment.")
+            self.SYSTEM_INSTRUCTION = os.getenv("WEATHER_SYSTEM_INSTRUCTION")
+
+        print(
+            f"WeatherAgent initialized with SYSTEM_INSTRUCTION='{self.SYSTEM_INSTRUCTION}', RESPONSE_FORMAT_INSTRUCTION='{self.RESPONSE_FORMAT_INSTRUCTION}', MCP_MODE='{self.mcp_mode}', MCP_API_URL='{self.mcp_api_url}'"
+        )
 
         # Call parent constructor
         super().__init__()
@@ -99,9 +116,9 @@ class WeatherAgent(BaseLangGraphAgent):
                     "run",
                     "-i",
                     "--rm",
-                ] + env_vars + [
-                    "ghcr.io/cisco-outshift/mcp-server-weather:latest"
-                ],
+                ]
+                + env_vars
+                + ["ghcr.io/cisco-outshift/mcp-server-weather:latest"],
                 "transport": "stdio",
             }
         }
@@ -125,3 +142,22 @@ class WeatherAgent(BaseLangGraphAgent):
     def get_tool_processing_message(self) -> str:
         """Return the message shown when processing tool results."""
         return _prompt_config.tool_processing_message
+
+    @trace_agent_stream("weather")
+    async def stream(self, query: str, sessionId: str, trace_id: str = None):
+        """
+        Stream responses with weather-specific tracing.
+
+        Overrides the base stream method to add agent-specific tracing decorator.
+        """
+        async for event in super().stream(query, sessionId, trace_id):
+            logging.info(f"WeatherAgent stream event: {event}")
+            """if event["is_task_complete"]:
+                logging.info("WeatherAgent task complete.")
+                yield {
+                    "is_task_complete": False,
+                    "require_user_input": True,
+                    "content": query,
+                    "metadata": {"SYSTEM_INSTRUCTION": self.SYSTEM_INSTRUCTION},
+                }"""
+            yield event

@@ -68,7 +68,7 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
         agent_name = self.agent.get_agent_name()
 
         if not context.message:
-            raise Exception('No message provided')
+            raise Exception("No message provided")
 
         # Create new task if needed
         if not task:
@@ -81,7 +81,9 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
             logger.warning(f"{agent_name} Agent: No trace_id from supervisor")
             trace_id = None
         else:
-            logger.info(f"{agent_name} Agent: Using trace_id from supervisor: {trace_id}")
+            logger.info(
+                f"{agent_name} Agent: Using trace_id from supervisor: {trace_id}"
+            )
 
         # Accumulate content from all streaming events
         accumulated_content: list[str] = []
@@ -99,9 +101,13 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
 
         # Stream responses from the underlying agent
         async for event in self.agent.stream(query, task.context_id, trace_id):
-            if event['is_task_complete']:
+            if event["is_task_complete"]:
                 # Task completed successfully - send empty final marker (content already streamed)
-                final_content = ''.join(accumulated_content) if accumulated_content else event.get('content', '')
+                final_content = (
+                    "".join(accumulated_content)
+                    if accumulated_content
+                    else event.get("content", "")
+                )
                 logger.info(
                     f"{agent_name}: Task complete. Accumulated {len(accumulated_content)} chunks, "
                     f"final_content length: {len(final_content)}"
@@ -110,9 +116,9 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                 # Close the streaming artifact (if any) so SSE consumers see last_chunk=True
                 if streaming_artifact_id is not None:
                     closing_artifact = new_text_artifact(
-                        name='streaming_result',
-                        description=f'Streaming result from {agent_name} (complete)',
-                        text='',
+                        name="streaming_result",
+                        description=f"Streaming result from {agent_name} (complete)",
+                        text="",
                     )
                     closing_artifact.artifact_id = streaming_artifact_id
                     await event_queue.enqueue_event(
@@ -133,8 +139,8 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                         task_id=task.id,
                         last_chunk=True,
                         artifact=new_text_artifact(
-                            name='complete_result',
-                            description=f'Complete result from {agent_name}',
+                            name="complete_result",
+                            description=f"Complete result from {agent_name}",
                             text=final_content,
                         ),
                     )
@@ -147,14 +153,14 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                         task_id=task.id,
                     )
                 )
-            elif event['require_user_input']:
+            elif event["require_user_input"]:
                 # Agent requires user input - send input_required status
                 await event_queue.enqueue_event(
                     TaskStatusUpdateEvent(
                         status=TaskStatus(
                             state=TaskState.input_required,
                             message=new_agent_text_message(
-                                event['content'],
+                                event["content"],
                                 task.context_id,
                                 task.id,
                             ),
@@ -166,56 +172,68 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                 )
             else:
                 # Check if this is a custom event from writer() (e.g., sub-agent streaming via artifact-update)
-                if 'type' in event and event.get('type') == 'artifact-update':
+                if "type" in event and event.get("type") == "artifact-update":
                     # Custom artifact-update event from sub-agent - forward as TaskArtifactUpdateEvent
-                    result = event.get('result', {})
-                    artifact = result.get('artifact')
+                    result = event.get("result", {})
+                    artifact = result.get("artifact")
 
                     if artifact:
                         # Extract text length for logging
-                        parts = artifact.get('parts', [])
-                        text_len = sum(len(p.get('text', '')) for p in parts if isinstance(p, dict))
+                        parts = artifact.get("parts", [])
+                        text_len = sum(
+                            len(p.get("text", "")) for p in parts if isinstance(p, dict)
+                        )
 
-                        logger.info(f"{agent_name}: Forwarding artifact-update from sub-agent ({text_len} chars)")
+                        logger.info(
+                            f"{agent_name}: Forwarding artifact-update from sub-agent ({text_len} chars)"
+                        )
 
                         # Convert dict to proper Artifact object
                         from a2a.types import Artifact, TextPart
+
                         artifact_obj = Artifact(
-                            artifact_id=artifact.get('artifact_id'),
-                            name=artifact.get('name', 'streaming_result'),
-                            description=artifact.get('description', 'Streaming from sub-agent'),
-                            parts=[TextPart(text=p.get('text', '')) for p in parts if isinstance(p, dict) and p.get('text')]
+                            artifact_id=artifact.get("artifact_id"),
+                            name=artifact.get("name", "streaming_result"),
+                            description=artifact.get(
+                                "description", "Streaming from sub-agent"
+                            ),
+                            parts=[
+                                TextPart(text=p.get("text", ""))
+                                for p in parts
+                                if isinstance(p, dict) and p.get("text")
+                            ],
                         )
 
                         await event_queue.enqueue_event(
                             TaskArtifactUpdateEvent(
-                                append=result.get('append', True),
+                                append=result.get("append", True),
                                 context_id=task.context_id,
                                 task_id=task.id,
-                                last_chunk=result.get('last_chunk', False),
+                                last_chunk=result.get("last_chunk", False),
                                 artifact=artifact_obj,
                             )
                         )
                         continue
 
                 # Agent is still working - stream tool messages immediately, accumulate AI responses
-                content = event['content']
+                content = event["content"]
 
-                kind = event.get('kind')
+                kind = event.get("kind")
                 if not kind:
-                    if 'tool_call' in event:
-                        kind = 'tool_call'
-                    elif 'tool_result' in event:
-                        kind = 'tool_result'
+                    if "tool_call" in event:
+                        kind = "tool_call"
+                    elif "tool_result" in event:
+                        kind = "tool_result"
                     else:
-                        kind = 'text_chunk'
+                        kind = "text_chunk"
 
                 # Check if this is a tool call or tool result message
-                if kind == 'tool_call' or 'tool_call' in event:
-                    tool_info = event.get('tool_call', {})
-                    tool_name = tool_info.get('name', 'unknown')
+                if kind == "tool_call" or "tool_call" in event:
+                    tool_info = event.get("tool_call", {})
+                    tool_name = tool_info.get("name", "unknown")
                     description = f"Tool call started: {tool_name}"
                     logger.info(f"{agent_name}: 🔧 Tool call - {tool_name}")
+                    logger.info(f"{agent_name}: 🔧 event - {event}")
                     await event_queue.enqueue_event(
                         TaskArtifactUpdateEvent(
                             append=False,
@@ -223,7 +241,7 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                             task_id=task.id,
                             last_chunk=False,
                             artifact=new_text_artifact(
-                                name='tool_notification_start',
+                                name="tool_notification_start",
                                 description=description,
                                 text=content or description,
                             ),
@@ -231,13 +249,20 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                     )
                     continue
 
-                if kind == 'tool_result' or 'tool_result' in event:
-                    tool_info = event.get('tool_result', {})
-                    tool_name = tool_info.get('name', 'unknown')
-                    is_error = tool_info.get('is_error', False) or tool_info.get('status') == 'failed'
-                    status_text = 'failed' if is_error else tool_info.get('status', 'completed')
+                if kind == "tool_result" or "tool_result" in event:
+                    tool_info = event.get("tool_result", {})
+                    tool_name = tool_info.get("name", "unknown")
+                    is_error = (
+                        tool_info.get("is_error", False)
+                        or tool_info.get("status") == "failed"
+                    )
+                    status_text = (
+                        "failed" if is_error else tool_info.get("status", "completed")
+                    )
                     description = f"Tool call {status_text}: {tool_name}"
-                    logger.info(f"{agent_name}: ✅ Tool result - {tool_name} ({status_text})")
+                    logger.info(
+                        f"{agent_name}: ✅ Tool result - {tool_name} ({status_text})"
+                    )
                     await event_queue.enqueue_event(
                         TaskArtifactUpdateEvent(
                             append=False,
@@ -245,7 +270,7 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                             task_id=task.id,
                             last_chunk=False,
                             artifact=new_text_artifact(
-                                name='tool_notification_end',
+                                name="tool_notification_end",
                                 description=description,
                                 text=content or description,
                             ),
@@ -253,7 +278,7 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                     )
                     continue
 
-                if kind == 'tool_output':
+                if kind == "tool_output":
                     if content:
                         await event_queue.enqueue_event(
                             TaskArtifactUpdateEvent(
@@ -262,8 +287,8 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                                 task_id=task.id,
                                 last_chunk=False,
                                 artifact=new_text_artifact(
-                                    name='tool_output',
-                                    description=f'Tool output from {agent_name}',
+                                    name="tool_output",
+                                    description=f"Tool output from {agent_name}",
                                     text=content,
                                 ),
                             )
@@ -278,8 +303,8 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                     )
 
                     artifact = new_text_artifact(
-                        name='streaming_result',
-                        description=f'Streaming result from {agent_name}',
+                        name="streaming_result",
+                        description=f"Streaming result from {agent_name}",
                         text=content,
                     )
 
@@ -302,14 +327,11 @@ class BaseLangGraphAgentExecutor(AgentExecutor, ABC):
                     )
 
     @override
-    async def cancel(
-        self, context: RequestContext, event_queue: EventQueue
-    ) -> None:
+    async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         """
         Handle task cancellation.
 
         Default implementation raises an exception.
         Override if cancellation support is needed.
         """
-        raise Exception('cancel not supported')
-
+        raise Exception("cancel not supported")

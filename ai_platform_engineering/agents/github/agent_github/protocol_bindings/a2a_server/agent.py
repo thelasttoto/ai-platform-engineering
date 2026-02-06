@@ -14,8 +14,11 @@ from typing import Dict, Any, Literal
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import BaseLangGraphAgent
+from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import (
+    BaseLangGraphAgent,
+)
 from ai_platform_engineering.utils.subagent_prompts import load_subagent_prompt_config
+from cnoe_agent_utils.tracing import TracingManager
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +28,8 @@ load_dotenv()
 
 class ResponseFormat(BaseModel):
     """Respond to the user in this format."""
-    status: Literal['input_required', 'completed', 'error'] = 'input_required'
+
+    status: Literal["input_required", "completed", "error"] = "input_required"
     message: str
 
 
@@ -44,7 +48,13 @@ class GitHubAgent(BaseLangGraphAgent):
         """Initialize GitHub agent with token validation."""
         self.github_token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
         if not self.github_token:
-            logger.warning("GITHUB_PERSONAL_ACCESS_TOKEN not set, GitHub integration will be limited")
+            logger.warning(
+                "GITHUB_PERSONAL_ACCESS_TOKEN not set, GitHub integration will be limited"
+            )
+
+        logging.info("###AXT:: Initializing GitHubAgent with BaseLangGraphAgent")
+        self.tracing = TracingManager()
+        logging.info("###AXT:: TracingManager initialized for GitHubAgent")
 
         # Call parent constructor (no parameters needed)
         super().__init__()
@@ -61,15 +71,17 @@ class GitHubAgent(BaseLangGraphAgent):
             Dictionary with GitHub Copilot API configuration
         """
         if not self.github_token:
-            logger.error("Cannot configure GitHub MCP: GITHUB_PERSONAL_ACCESS_TOKEN not set")
+            logger.error(
+                "Cannot configure GitHub MCP: GITHUB_PERSONAL_ACCESS_TOKEN not set"
+            )
             return None
 
         return {
-                    "url": "https://api.githubcopilot.com/mcp",
-                    "headers": {
-                      "Authorization": f"Bearer {self.github_token}",
-                    },
-                  }
+            "url": "https://api.githubcopilot.com/mcp",
+            "headers": {
+                "Authorization": f"Bearer {self.github_token}",
+            },
+        }
 
     def get_mcp_config(self, server_path: str | None = None) -> Dict[str, Any]:
         """
@@ -79,8 +91,7 @@ class GitHubAgent(BaseLangGraphAgent):
         override get_mcp_http_config() for HTTP-only operation.
         """
         raise NotImplementedError(
-            "GitHub agent uses HTTP mode only. "
-            "Use get_mcp_http_config() instead."
+            "GitHub agent uses HTTP mode only. " "Use get_mcp_http_config() instead."
         )
 
     def get_system_instruction(self) -> str:
@@ -102,4 +113,3 @@ class GitHubAgent(BaseLangGraphAgent):
     def get_tool_processing_message(self) -> str:
         """Return the message shown when processing tool results."""
         return _prompt_config.tool_processing_message
-

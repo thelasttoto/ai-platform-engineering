@@ -87,7 +87,7 @@ run-a2a:           ## Run A2A agent with uvicorn
 	@REPO_ROOT=$$(git rev-parse --show-toplevel 2>/dev/null || echo "../../.."); \
 	export PYTHONPATH=$$REPO_ROOT:$$PYTHONPATH; \
 	A2A_AGENT_PORT=$$(grep A2A_AGENT_PORT .env | cut -d '=' -f2); \
-	$(venv-run) uv run $(AGENT_PKG_NAME) --host 0.0.0.0 --port $${A2A_AGENT_PORT:-8000}
+	$(venv-run) uv run $(AGENT_PKG_NAME) --host 0.0.0.0 --port 8011
 
 run-mcp:           ## Run MCP server in SSE mode
 	@$(MAKE) check-env

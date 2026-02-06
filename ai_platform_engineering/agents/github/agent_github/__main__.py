@@ -5,6 +5,7 @@
 # CRITICAL: Load environment variables FIRST
 # =====================================================
 from dotenv import load_dotenv
+
 load_dotenv()
 
 # =====================================================
@@ -27,7 +28,7 @@ import os
 from dotenv import load_dotenv
 from agntcy_app_sdk.factory import AgntcyFactory
 
-from agent_github.protocol_bindings.a2a_server.agent_executor import GitHubAgentExecutor # type: ignore[import-untyped]
+from agent_github.protocol_bindings.a2a_server.agent_executor import GitHubAgentExecutor  # type: ignore[import-untyped]
 from agent_github.agentcard import create_agent_card
 from a2a.server.apps import A2AStarletteApplication
 from a2a.server.request_handlers import DefaultRequestHandler
@@ -46,35 +47,38 @@ A2A_TRANSPORT = os.getenv("A2A_TRANSPORT", "p2p").lower()
 SLIM_ENDPOINT = os.getenv("SLIM_ENDPOINT", "http://slim-dataplane:46357")
 METRICS_ENABLED = os.getenv("METRICS_ENABLED", "false").lower() == "true"
 
+
 # We can't use click decorators for async functions so we wrap the main function in a sync function
 @click.command()
-@click.option('--host', 'host', default='localhost')
-@click.option('--port', 'port', default=10000)
+@click.option("--host", "host", default="localhost")
+@click.option("--port", "port", default=10000)
 def main(host: str, port: int):
     asyncio.run(async_main(host, port))
+
 
 async def async_main(host: str, port: int):
     client = httpx.AsyncClient()
     push_config_store = InMemoryPushNotificationConfigStore()
-    push_sender = BasePushNotificationSender(httpx_client=client,
-                    config_store=push_config_store)
+    push_sender = BasePushNotificationSender(
+        httpx_client=client, config_store=push_config_store
+    )
     request_handler = DefaultRequestHandler(
         agent_executor=GitHubAgentExecutor(),
         task_store=InMemoryTaskStore(),
-      push_config_store=push_config_store,
-      push_sender= push_sender
+        push_config_store=push_config_store,
+        push_sender=push_sender,
     )
 
     if A2A_TRANSPORT == "slim":
         agent_url = SLIM_ENDPOINT
     else:
-        agent_url = f'http://{host}:{port}'
+        agent_url = f"http://{host}:{port}"
 
     server = A2AStarletteApplication(
         agent_card=create_agent_card(agent_url), http_handler=request_handler
     )
 
-    if A2A_TRANSPORT == 'slim':
+    if A2A_TRANSPORT == "slim":
         # Run A2A server over SLIM transport
         # https://docs.agntcy.org/messaging/slim-core/
         print("Running A2A server in SLIM mode.")
@@ -102,7 +106,12 @@ async def async_main(host: str, port: int):
         if METRICS_ENABLED:
             app.add_middleware(
                 PrometheusMetricsMiddleware,
-                excluded_paths=["/.well-known/agent.json", "/.well-known/agent-card.json", "/health", "/ready"],
+                excluded_paths=[
+                    "/.well-known/agent.json",
+                    "/.well-known/agent-card.json",
+                    "/health",
+                    "/ready",
+                ],
                 metrics_path="/metrics",
                 agent_name="github",
             )
@@ -112,5 +121,6 @@ async def async_main(host: str, port: int):
         server = uvicorn.Server(config=config)
         await server.serve()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

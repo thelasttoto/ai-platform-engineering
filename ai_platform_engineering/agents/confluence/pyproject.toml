@@ -70,4 +70,9 @@ select = [
 ignore = ["F403"]
 
 [tool.uv.sources]
-mcp-confluence = { path = "mcp" }
+mcp-confluence = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "mcp",
+]

@@ -7,7 +7,9 @@ import os
 from typing import Literal
 from pydantic import BaseModel
 
-from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import BaseLangGraphAgent
+from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import (
+    BaseLangGraphAgent,
+)
 from ai_platform_engineering.utils.subagent_prompts import load_subagent_prompt_config
 from cnoe_agent_utils.tracing import trace_agent_stream
 
@@ -15,7 +17,7 @@ from cnoe_agent_utils.tracing import trace_agent_stream
 class ResponseFormat(BaseModel):
     """Respond to the user in this format."""
 
-    status: Literal['input_required', 'completed', 'error'] = 'input_required'
+    status: Literal["input_required", "completed", "error"] = "input_required"
     message: str
 
 
@@ -54,7 +56,9 @@ class ConfluenceAgent(BaseLangGraphAgent):
 
         confluence_api_url = os.getenv("CONFLUENCE_API_URL")
         if not confluence_api_url:
-            raise ValueError("CONFLUENCE_API_URL must be set as an environment variable.")
+            raise ValueError(
+                "CONFLUENCE_API_URL must be set as an environment variable."
+            )
 
         return {
             "command": "uv",
@@ -66,13 +70,13 @@ class ConfluenceAgent(BaseLangGraphAgent):
             "transport": "stdio",
         }
 
-    def get_mcp_http_config(self) -> dict | None:
-        """
+    """def get_mcp_http_config(self) -> dict | None:
+        "
         Return custom HTTP MCP configuration for sooperset/mcp-atlassian.
         
         This overrides the default HTTP config to NOT send Authorization headers,
         since sooperset/mcp-atlassian handles auth via environment variables.
-        """
+        "
         mcp_host = os.getenv("MCP_HOST", "localhost")
         mcp_port = os.getenv("MCP_PORT", "8000")
         
@@ -80,7 +84,7 @@ class ConfluenceAgent(BaseLangGraphAgent):
             "url": f"http://{mcp_host}:{mcp_port}/mcp/",
             # No Authorization header - server uses env vars for auth
             "headers": {},
-        }
+        }"""
 
     def get_tool_working_message(self) -> str:
         """Return message shown when calling tools."""

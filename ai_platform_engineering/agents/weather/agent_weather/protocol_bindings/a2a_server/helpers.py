@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from datetime import datetime
+import logging
 from typing import Any
 from uuid import uuid4
 
@@ -19,13 +20,12 @@ from a2a.types import (
 )
 
 
-def update_task_with_agent_response(
-    task: Task, agent_response: dict[str, Any]
-) -> None:
+def update_task_with_agent_response(task: Task, agent_response: dict[str, Any]) -> None:
+    logging.info("agent_response: %s", agent_response)
     """Updates the provided task with the agent response."""
     task.status.timestamp = datetime.now().isoformat()
-    parts: list[Part] = [Part(root=TextPart(text=agent_response['content']))]
-    if agent_response['require_user_input']:
+    parts: list[Part] = [Part(root=TextPart(text=agent_response["content"]))]
+    if agent_response["require_user_input"]:
         task.status.state = TaskState.input_required
         message = Message(
             messageId=str(uuid4()),
@@ -51,10 +51,11 @@ def process_streaming_agent_response(
     task: Task,
     agent_response: dict[str, Any],
 ) -> tuple[TaskArtifactUpdateEvent | None, TaskStatusUpdateEvent]:
+    logging.info("agent_response: %s", agent_response)
     """Processes the streaming agent responses and returns TaskArtifactUpdateEvent and TaskStatusUpdateEvent."""
-    is_task_complete = agent_response['is_task_complete']
-    require_user_input = agent_response['require_user_input']
-    parts: list[Part] = [Part(root=TextPart(text=agent_response['content']))]
+    is_task_complete = agent_response["is_task_complete"]
+    require_user_input = agent_response["require_user_input"]
+    parts: list[Part] = [Part(root=TextPart(text=agent_response["content"]))]
 
     end_stream = False
     artifact = None
@@ -95,4 +96,4 @@ def process_streaming_agent_response(
         final=end_stream,
     )
 
-    return task_artifact_update_event, task_status_event 
+    return task_artifact_update_event, task_status_event

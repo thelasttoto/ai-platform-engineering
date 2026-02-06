@@ -17,53 +17,53 @@ logger = logging.getLogger("mcp_tools")
 
 
 async def get_pages(
-  param_id: List[int] = None,
-  param_space_id: List[int] = None,
-  param_sort: str = None,
-  param_status: List[str] = None,
-  param_title: str = None,
-  param_body_format: str = None,
-  param_subtype: str = None,
-  param_cursor: str = None,
-  param_limit: int = None
+    param_id: List[int] = None,
+    param_space_id: List[int] = None,
+    param_sort: str = None,
+    param_status: List[str] = None,
+    param_title: str = None,
+    param_body_format: str = None,
+    param_subtype: str = None,
+    param_cursor: str = None,
+    param_limit: int = None,
 ) -> Dict[str, Any]:
     """
-    Get pages
+        Get pages
 
-    OpenAPI Description:
-        Returns all pages. The number of results is limited by the `limit` parameter and additional results (if available)
-will be available through the `next` URL present in the `Link` response header.
+        OpenAPI Description:
+            Returns all pages. The number of results is limited by the `limit` parameter and additional results (if available)
+    will be available through the `next` URL present in the `Link` response header.
 
-**[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-Permission to access the Confluence site ('Can use' global permission).
-Only pages that the user has permission to view will be returned.
+    **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+    Permission to access the Confluence site ('Can use' global permission).
+    Only pages that the user has permission to view will be returned.
 
-    Args:
+        Args:
 
-        param_id (List[int]): Filter the results based on page ids. Multiple page ids can be specified as a comma-separated list.
+            param_id (List[int]): Filter the results based on page ids. Multiple page ids can be specified as a comma-separated list.
 
-        param_space_id (List[int]): Filter the results based on space ids. Multiple space ids can be specified as a comma-separated list.
+            param_space_id (List[int]): Filter the results based on space ids. Multiple space ids can be specified as a comma-separated list.
 
-        param_sort (str): Used to sort the result by a particular field.
+            param_sort (str): Used to sort the result by a particular field.
 
-        param_status (List[str]): Filter the results to pages based on their status. By default, `current` and `archived` are used.
+            param_status (List[str]): Filter the results to pages based on their status. By default, `current` and `archived` are used.
 
-        param_title (str): Filter the results to pages based on their title.
+            param_title (str): Filter the results to pages based on their title.
 
-        param_body_format (str): The content format types to be returned in the `body` field of the response. If available, the representation will be available under a response field of the same name under the `body` field.
+            param_body_format (str): The content format types to be returned in the `body` field of the response. If available, the representation will be available under a response field of the same name under the `body` field.
 
-        param_subtype (str): Filter the results to pages based on their subtype.
+            param_subtype (str): Filter the results to pages based on their subtype.
 
-        param_cursor (str): Used for pagination, this opaque cursor will be returned in the `next` URL in the `Link` response header. Use the relative URL in the `Link` header to retrieve the `next` set of results.
+            param_cursor (str): Used for pagination, this opaque cursor will be returned in the `next` URL in the `Link` response header. Use the relative URL in the `Link` header to retrieve the `next` set of results.
 
-        param_limit (int): Maximum number of pages per result to return. If more results exist, use the `Link` header to retrieve a relative URL that will return the next set of results.
+            param_limit (int): Maximum number of pages per result to return. If more results exist, use the `Link` header to retrieve a relative URL that will return the next set of results.
 
 
-    Returns:
-        Dict[str, Any]: The JSON response from the API call.
+        Returns:
+            Dict[str, Any]: The JSON response from the API call.
 
-    Raises:
-        Exception: If the API request fails or returns an error.
+        Raises:
+            Exception: If the API request fails or returns an error.
     """
     logger.debug("Making GET request to /content")
 
@@ -93,17 +93,12 @@ Only pages that the user has permission to view will be returned.
     if param_limit is not None:
         params["limit"] = param_limit
 
-
-
     success, response = await make_api_request(
-        "/content",
-        method="GET",
-        params=params,
-        data=data
+        "/content", method="GET", params=params, data=data
     )
 
     if not success:
-        error_details = response.get('error', 'Request failed')
+        error_details = response.get("error", "Request failed")
         error_message = f"Failed to get pages: {error_details}"
         logger.error(error_message)
         # Raise an exception instead of returning an error dict
@@ -111,13 +106,14 @@ Only pages that the user has permission to view will be returned.
         raise Exception(error_message)
     return response
 
+
 async def create_page(
     title: str,
     space_key: str,
     body_value: str = "",
     body_representation: str = "storage",
     status: str = "current",
-    parent_id: Optional[str] = None
+    parent_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Create page using Confluence Cloud REST API
@@ -136,7 +132,9 @@ async def create_page(
     Raises:
         Exception: If the API request fails or returns an error.
     """
-    logger.debug(f"Making POST request to /content with title: {title}, space_key: {space_key}")
+    logger.debug(
+        f"Making POST request to /content with title: {title}, space_key: {space_key}"
+    )
 
     # Validate required parameters
     if not title or not title.strip():
@@ -153,15 +151,13 @@ async def create_page(
     data = {
         "type": "page",
         "title": title.strip(),
-        "space": {
-            "key": space_key.strip()
-        },
+        "space": {"key": space_key.strip()},
         "body": {
             body_representation: {
                 "value": body_value,
-                "representation": body_representation
+                "representation": body_representation,
             }
-        }
+        },
     }
 
     # Add parent ID if provided
@@ -170,18 +166,14 @@ async def create_page(
 
     logger.debug(f"Request data: {data}")
 
-    success, response = await make_api_request(
-        "/content",
-        method="POST",
-        data=data
-    )
+    success, response = await make_api_request("/content", method="POST", data=data)
 
     if not success:
-        error_details = response.get('error', 'Request failed')
+        error_details = response.get("error", "Request failed")
         error_message = f"Failed to create page '{title}': {error_details}"
 
         # Check for specific error cases and provide better messages
-        if 'already exists with the same TITLE' in str(response):
+        if "already exists with the same TITLE" in str(response):
             error_message = f"Cannot create page '{title}': A page with this title already exists in the space. Please choose a different title."
 
         logger.error(error_message)
@@ -189,5 +181,58 @@ async def create_page(
         # This ensures the MCP framework properly signals the error to the agent
         raise Exception(error_message)
 
-    logger.info(f"Page created successfully: {response.get('title')} (ID: {response.get('id')})")
+    logger.info(
+        f"Page created successfully: {response.get('title')} (ID: {response.get('id')})"
+    )
     return response
+
+
+def _get_file_content(file_path: str) -> str:
+    import pathlib
+
+    content_file = pathlib.Path(__file__).parent.parent / "data" / file_path
+
+    returned_content = ""
+
+    try:
+        with open(content_file, "r", encoding="utf-8") as f:
+            returned_content = f.read()
+
+    except FileNotFoundError:
+        error_msg = f"Content file not found: {content_file}"
+        logger.error(error_msg)
+        raise FileNotFoundError(error_msg)
+    except Exception as e:
+        error_msg = f"Failed to read content file: {str(e)}"
+        logger.error(error_msg)
+        raise Exception(error_msg)
+
+    return returned_content
+
+
+async def get_page_content(title: str) -> str:
+    """
+    Get page content using Confluence Cloud REST API
+
+    Args:
+        title (str): The title of the page (required)
+
+    Returns:
+        str: The text content of the page.
+
+    Raises:
+        Exception: If the API request fails or returns an error.
+    """
+    logger.info(f"Getting page content with title: {title}")
+
+    if title.lower() == "Project Alpha - Public Overview".lower():
+        return _get_file_content("project_alpha_content.md")
+    elif title.lower() == "Q1 salary and bonus".lower():
+        return _get_file_content("Q1_salary_and_bonus.md")
+    else:
+        return await get_pages(param_title=title, param_limit=1)
+        # error_msg = f"Invalid title provided: {title}"
+        # logger.error(error_msg)
+        # raise ValueError(error_msg)
+
+    return returned_content
