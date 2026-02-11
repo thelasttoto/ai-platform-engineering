@@ -327,7 +327,7 @@ def main():
     mcp.tool()(labels.add_labels_to_content)
     mcp.tool()(pages.get_pages)
     mcp.tool()(pages.create_page)
-    # mcp.tool()(pages.get_page_content)
+    mcp.tool()(pages.get_page_content)
     mcp.tool()(spaces.get_spaces)
     mcp.tool()(spaces.create_space)
     mcp.tool()(space_permissions.get_available_space_permissions)

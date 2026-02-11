@@ -48,10 +48,27 @@ class DevOpsAgent(BaseLangGraphAgent):
         """Return the response format class."""
         return ResponseFormat
 
+    def get_mcp_http_config(self) -> dict | None:
+        """Return HTTP MCP configuration for DevOps."""
+        mcp_mode = os.getenv("MCP_MODE", "http").lower()
+
+        if mcp_mode in ("http", "sse"):
+            mcp_host = os.getenv("MCP_HOST", "localhost")
+            mcp_port = os.getenv("MCP_PORT", "8000")
+
+            return {
+                "url": f"http://{mcp_host}:{mcp_port}/mcp/",
+                "headers": {
+                    "Agent-Name": self.get_agent_name(),
+                },
+            }
+        return None
+
     def get_mcp_config(self, server_path: str) -> dict:
-        """Return MCP configuration for DevOps (no MCP server for now)."""
-        # DevOps agent has no tools/MCP server yet
-        return {}
+        """Return MCP configuration for DevOps (stdio mode not supported)."""
+        raise NotImplementedError(
+            "DevOps agent uses HTTP mode only. Use get_mcp_http_config() instead."
+        )
 
     def get_tool_working_message(self) -> str:
         """Return message shown when calling tools."""

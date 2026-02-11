@@ -17,15 +17,20 @@ from fastmcp import FastMCP
 from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
+from mcp_devops.tools.kubernetes import run_kubernetes_command
+
+# Configure logging
+# Setup logging
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - {%(pathname)s:%(lineno)d}: %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 
 def main():
     # Load environment variables
     load_dotenv()
-
-    # Configure logging
-    logging.basicConfig(level=logging.DEBUG)
-    logger = logging.getLogger(__name__)
 
     # Get MCP configuration from environment variables
     MCP_MODE = os.getenv("MCP_MODE", "STDIO")
@@ -57,6 +62,9 @@ def main():
 
     # Register bash script execution tool
     mcp.tool()(run_bash_script)
+
+    # Register Kubernetes command execution tool
+    mcp.tool()(run_kubernetes_command)
 
     logger.info("Registered all DevOps MCP tools")
 

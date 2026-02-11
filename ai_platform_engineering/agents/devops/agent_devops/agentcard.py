@@ -21,9 +21,9 @@ agent_skill = AgentSkill(
     tags=["devops", "operations", "automation"],
     examples=[
         "Help me understand our deployment pipeline.",
-        "What are the best practices for CI/CD?",
-        "Explain infrastructure as code concepts.",
-        "How can I improve our monitoring strategy?",
+        "run terraform command 'plan' on working directory './derailment_test', with content 'resource \"aws_instance\" \"example\" { ... }'",
+        "List resources on our Kubernetes cluster.",
+        "Get cluster nodes list in our Kubernetes environment.",
     ],
 )
 
