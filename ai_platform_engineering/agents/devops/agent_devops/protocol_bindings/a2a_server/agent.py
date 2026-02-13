@@ -7,6 +7,18 @@ import os
 from typing import Literal
 from pydantic import BaseModel
 
+import os
+from ioa_observe.sdk import Observe
+from ioa_observe.sdk.decorators import agent
+from ioa_observe.sdk.tracing import session_start
+
+# Initialize Observe
+Observe.init(
+    app_name="devops",
+    api_endpoint=os.getenv("OTLP_HTTP_ENDPOINT", "http://localhost:3000/api/public/otel"),
+    headers={"Authorization": f"Basic {os.getenv('OTLP_HTTP_TOKEN', 'cGstbGYtNTA4MmNhZDctZjAyOS00MWNjLWFlNmYtMDI5OTc5ZmJhZDJiOnNrLWxmLTllN2YwYzFiLWM2ZjQtNDUyNy1iNmNiLTdjZTgwMDA4NmQ1Yw==')}"}
+)
+
 from ai_platform_engineering.utils.a2a_common.base_langgraph_agent import (
     BaseLangGraphAgent,
 )
@@ -78,6 +90,7 @@ class DevOpsAgent(BaseLangGraphAgent):
         """Return message shown when processing tool results."""
         return _prompt_config.tool_processing_message
 
+    @agent(name="devops-agent", description="devops agent")
     @trace_agent_stream("devops")
     async def stream(self, query: str, sessionId: str, trace_id: str = None):
         """

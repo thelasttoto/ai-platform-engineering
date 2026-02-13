@@ -26,6 +26,11 @@ services:
       - A2A_TRANSPORT=${A2A_TRANSPORT:-p2p}
       - SLIM_ENDPOINT=${SLIM_ENDPOINT:-http://slim-dataplane:46357}
       
+      # MCP configuration
+      - MCP_MODE=http
+      - MCP_HOST=mcp-devops
+      - MCP_PORT=8000
+      
       # Tracing configuration
       - ENABLE_TRACING=${ENABLE_TRACING:-false}
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
@@ -49,6 +54,9 @@ services:
       
       # Metrics
       - METRICS_ENABLED=${METRICS_ENABLED:-false}
+    depends_on:
+      mcp-devops:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/.well-known/agent-card.json"]
@@ -56,3 +64,25 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+  # MCP DevOps Server
+  mcp-devops:
+    build:
+      context: ../ai_platform_engineering/agents/devops/mcp
+      dockerfile: ../../../build/Dockerfile
+    container_name: mcp-devops
+    env_file:
+      - ../.env
+    ports:
+      - "18005:8000"
+    environment:
+      - MCP_MODE=http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.settimeout(1); result=s.connect_ex(('localhost', 8000)); s.close(); exit(0 if result == 0 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

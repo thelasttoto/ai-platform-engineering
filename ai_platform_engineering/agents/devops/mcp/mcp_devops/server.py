@@ -14,30 +14,33 @@ import os
 from dotenv import load_dotenv
 from fastmcp import FastMCP
 
+# Load environment variables
+BASEDIR = os.path.abspath(os.path.dirname(__file__))
+load_dotenv(os.path.join(BASEDIR, "../../../../../.env"))
+
+# Configure logging - use LOG_LEVEL from environment or default to INFO
+log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+numeric_level = getattr(logging, log_level, logging.INFO)
+logging.basicConfig(
+    level=numeric_level,
+    format="%(asctime)s - %(name)s - %(levelname)s - {%(pathname)s:%(lineno)d}: %(message)s",
+)
+logger = logging.getLogger(__name__)
+
 from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
 from mcp_devops.tools.kubernetes import run_kubernetes_command
 
-# Configure logging
-# Setup logging
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s - %(name)s - %(levelname)s - {%(pathname)s:%(lineno)d}: %(message)s",
-)
-logger = logging.getLogger(__name__)
-
 
 def main():
-    # Load environment variables
-    load_dotenv()
-
+    logger.info("Starting DevOps MCP Server...")
     # Get MCP configuration from environment variables
-    MCP_MODE = os.getenv("MCP_MODE", "STDIO")
+    MCP_MODE = os.getenv("MCP_MODE", "http")
 
     # Get host and port for server
     MCP_HOST = os.getenv("MCP_HOST", "localhost")
-    MCP_PORT = int(os.getenv("MCP_PORT", "8000"))
+    MCP_PORT = int(os.getenv("MCP_PORT", "18004"))
 
     logger.info(f"Starting MCP server in {MCP_MODE} mode on {MCP_HOST}:{MCP_PORT}")
 

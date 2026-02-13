@@ -142,6 +142,12 @@ agent_skill_examples:
   confluence:
     - "Search for pages about deployment"
     - "Find recent pages in a space"
+  devops:
+    - "run terraform command 'plan' on working directory './derailment_test', with content 'resource \"aws_instance\" \"example\" { ... }'"
+    - "List resources on our Kubernetes cluster."
+    - "Get cluster nodes list in our Kubernetes environment."
+    - "List all running pods in our Kubernetes cluster."
+    - "Retrieve the list of Kubernetes deployments in the namespace 'aws_app_namespace_1'."
   github:
     - "Show open pull requests for a repository"
     - "Get recent commits from a repository"

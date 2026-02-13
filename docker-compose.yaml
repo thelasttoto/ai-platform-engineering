@@ -37,6 +37,7 @@ services:
       - SKIP_AGENT_CONNECTIVITY_CHECK=${SKIP_AGENT_CONNECTIVITY_CHECK:-false}
       # TODO: remove this after 11/20
       - ENABLE_ARTIFACT_STREAMING=true
+      - LLM_STREAMING=false
 
       # Agent hostname mappings for agent connectivity.
       # These environment variables allow the CAIPE agent to connect to sub-agents for multi-agent orchestration.
@@ -45,6 +46,7 @@ services:
       - AWS_AGENT_HOST=agent-aws
       - BACKSTAGE_AGENT_HOST=agent-backstage
       - CONFLUENCE_AGENT_HOST=agent-confluence
+      - DEVOPS_AGENT_HOST=agent-devops
       - GITHUB_AGENT_HOST=agent-github
       - JIRA_AGENT_HOST=agent-jira
       - KOMODOR_AGENT_HOST=agent-komodor
@@ -65,6 +67,7 @@ services:
       - ENABLE_AWS=${ENABLE_AWS:-false}
       - ENABLE_BACKSTAGE=${ENABLE_BACKSTAGE:-false}
       - ENABLE_CONFLUENCE=${ENABLE_CONFLUENCE:-false}
+      - ENABLE_DEVOPS=${ENABLE_DEVOPS:-false}
       - ENABLE_GITHUB=${ENABLE_GITHUB:-false}
       - ENABLE_JIRA=${ENABLE_JIRA:-false}
       - ENABLE_KOMODOR=${ENABLE_KOMODOR:-false}
@@ -73,7 +76,6 @@ services:
       - ENABLE_RAG=${ENABLE_RAG:-false}
       - ENABLE_SLACK=${ENABLE_SLACK:-false}
       - ENABLE_SPLUNK=${ENABLE_SPLUNK:-false}
-      - ENABLE_WEBEX=${ENABLE_WEBEX:-false}
       - ENABLE_WEBEX=${ENABLE_WEBEX:-false}
       - ENABLE_WEATHER=${ENABLE_WEATHER:-false}
 
@@ -187,6 +189,8 @@ services:
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
       - LANGFUSE_HOST=${LANGFUSE_HOST:-http://langfuse-web:3000}
+      - LLM_STREAMING=false
+      - AZURE_OPENAI_STREAMING=false
     # Docker socket mount is only needed when MCP_MODE=stdio
     # For local Github Offical MCP server execution.
     # Uncomment this when MCP_MODE=stdio is supported
@@ -209,6 +213,8 @@ services:
       - MCP_HOST=weather.outshift.io
       - MCP_PORT=8000
       - SLIM_ENDPOINT=${SLIM_ENDPOINT:-http://slim-dataplane:46357}
+      - LLM_STREAMING=${LLM_STREAMING:-false}
+      - AZURE_OPENAI_STREAMING=${AZURE_OPENAI_STREAMING:-false}
     profiles:
       - weather
       - all-agents
@@ -320,11 +326,61 @@ services:
     env_file: [.env]
     ports: ["18003:8000"]
     environment:
-      - CONFLUENCE_URL=${CONFLUENCE_URL}
-      - CONFLUENCE_USERNAME=${CONFLUENCE_USERNAME}
-      - CONFLUENCE_API_TOKEN=${CONFLUENCE_API_TOKEN}
+      - CONFLUENCE_URL=https://cisco-eti.atlassian.net/wiki
+      - CONFLUENCE_USERNAME=ataldir@cisco.com
+      - CONFLUENCE_API_TOKEN=ATATT3xFfGF0tCfd26_HTvHvV8AwQkZHUJsYGwTSxuR0ZyF2urNuJY01Z5nX7wMTdJ3uORJFI2OhTK0Mlu4kb6_vESbwC2WbxKQ5LmBC0SDc2vVWVHLgZpTI1SA6587V9VE5_EvRO95M-h7c3SBu8e5O3Ye2ZpwJUYDSOllSM64qKG5B-Nz8-ro=4AF31B04
+      - MCP_VERBOSE=true
+      - MCP_MODE=http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8000
     profiles:
       - confluence
+      - all-agents
+
+  # DevOps Agent
+  agent-devops:
+    image: ghcr.io/cnoe-io/agent-devops:${IMAGE_TAG:-stable}
+    container_name: agent-devops
+    volumes:
+      - ./charts/ai-platform-engineering/data/prompt_config.devops_agent.yaml:/app/prompt_config.devops_agent.yaml
+    env_file: [.env]
+    ports: ["8014:8000"]
+    environment:
+      - A2A_TRANSPORT=${A2A_TRANSPORT:-p2p}
+      - MCP_MODE=http
+      - MCP_HOST=mcp-devops
+      - MCP_PORT=8000
+      - SLIM_ENDPOINT=${SLIM_ENDPOINT:-http://slim-dataplane:46357}
+      - ENABLE_TRACING=${ENABLE_TRACING:-false}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST:-http://langfuse-web:3000}
+    depends_on:
+      mcp-devops:
+        condition: service_healthy
+    profiles:
+      - devops
+      - all-agents
+
+  mcp-devops:
+    build:
+      context: ./ai_platform_engineering/agents/devops/mcp
+      dockerfile: ../../../build/Dockerfile
+    container_name: mcp-devops
+    env_file: [.env]
+    ports: ["18005:8000"]
+    environment:
+      - MCP_MODE=http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.settimeout(1); result=s.connect_ex(('localhost', 8000)); s.close(); exit(0 if result == 0 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    profiles:
+      - devops
       - all-agents
 
   # Jira Agent
@@ -853,10 +909,10 @@ services:
     ports: ["127.0.0.1:8123:8123", "127.0.0.1:9000:9000"]
     healthcheck:
       test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
-      interval: 5s
+      interval: 1600s
       timeout: 5s
       retries: 10
-      start_period: 1s
+      start_period: 1600s
     profiles:
       - tracing
 
