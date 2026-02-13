@@ -1,6 +1,6 @@
 # DevOps MCP Server Makefile
 
-.PHONY: help run test clean install
+.PHONY: help run test test-terraform-hcl clean install
 
 help: ## Show this help message
 	@echo 'Usage: make [target]'
@@ -19,6 +19,9 @@ run-http: ## Run the MCP server in HTTP mode
 
 test: ## Run tests
 	uv run pytest
+
+test-terraform-hcl: ## Run terraform HCL parser test
+	uv run pytest mcp_devops/tools/tests/test_terraform_hcl_parser.py -k test_process_terraform_configuration_with_hcl_parser_displays_memorydb -s
 
 clean: ## Clean up generated files
 	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true

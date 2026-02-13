@@ -18,12 +18,55 @@ class KubeResource(BaseModel):
 
     Name: str = Field(description="The name of the Kubernetes resource.")
     Type: str = Field(description="The type of the Kubernetes resource.")
+    Metadata: dict = Field(description="Additional metadata about the Kubernetes resource.")
+    Parameters: dict = Field(description="Specific parameters of the Kubernetes resource.")
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "KubeResource":
+        """
+        Creates an instance of KubeResource from a dictionary.
+
+        Args:
+            data (dict): A dictionary containing the resource information. 
+                Expected keys are 'name', 'type', and 'metadata'.
+        Returns:
+            KubeResource: An instance of KubeResource populated with the provided data.
+        """
+        return cls(
+            Name=data.get("name", ""),
+            Type=data.get("type", ""),
+            Metadata=data.get("metadata", {}),
+            Parameters=data.get("parameters", {}),
+        )
 
 
-class KubeResourceList(BaseModel):
-    """A Pydantic model representing a list of Kubernetes resources."""
+class KubeNamespace(BaseModel):
+    """
+    A Pydantic model representing a Kubernetes namespace along with associated metadata.
 
-    Date: str = Field(
-        description="The date and time when the resources were retrieved."
-    )
+    Attributes:
+    - Name (str): The name of the Kubernetes namespace.
+    """
+
+    Name: str = Field(description="The name of the Kubernetes namespace.")
+    Metadata: dict = Field(description="Additional metadata about the Kubernetes namespace.")
     Resources: list[KubeResource] = Field(description="A list of Kubernetes resources.")
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "KubeNamespace":
+        """
+        Creates an instance of KubeNamespace from a dictionary.
+
+        Args:
+            data (dict): A dictionary containing the namespace information. 
+                Expected keys are 'name', 'metadata', and 'resources'.
+
+        Returns:
+            KubeNamespace: An instance of KubeNamespace populated with the provided data.
+        """
+        resources = [KubeResource.from_dict(item) for item in data.get("resources", [])]
+        return cls(
+            Name=data.get("name", ""),
+            Metadata=data.get("metadata", {}),
+            Resources=resources,
+        )

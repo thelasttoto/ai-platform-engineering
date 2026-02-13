@@ -17,11 +17,11 @@ AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities and assistanc
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows.",
-    tags=["devops", "operations", "automation"],
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands and interact with Kubernetes clusters.",
+    tags=["devops", "operations", "terraform", "kubernetes"],
     examples=[
-        "Help me understand our deployment pipeline.",
-        "run terraform command 'plan' on working directory './derailment_test', with content 'resource \"aws_instance\" \"example\" { ... }'",
+        "apply terraform configuration 'resource \"aws_instance\" \"example\" { ... }'",
+        "run terraform command 'plan' for terraform configuration content 'resource \"aws_instance\" \"example\" { ... }'",
         "List resources on our Kubernetes cluster.",
         "Get cluster nodes list in our Kubernetes environment.",
     ],

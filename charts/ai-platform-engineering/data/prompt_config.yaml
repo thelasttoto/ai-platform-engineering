@@ -143,7 +143,8 @@ agent_skill_examples:
     - "Search for pages about deployment"
     - "Find recent pages in a space"
   devops:
-    - "run terraform command 'plan' on working directory './derailment_test', with content 'resource \"aws_instance\" \"example\" { ... }'"
+    - "apply terraform configuration content 'resource \"aws_instance\" \"example\" { ... }'"
+    - "run terraform command 'plan' for configuration content 'resource \"aws_instance\" \"example\" { ... }'"
     - "List resources on our Kubernetes cluster."
     - "Get cluster nodes list in our Kubernetes environment."
     - "List all running pods in our Kubernetes cluster."

@@ -31,6 +31,7 @@ from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
 from mcp_devops.tools.kubernetes import run_kubernetes_command
+from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
 
 
 def main():
@@ -76,4 +77,7 @@ def main():
 
 
 if __name__ == "__main__":
+    load_memorydb_from_disk("default")  # Load MemoryDB from disk at startup
+    logger.info("Loaded MemoryDB from disk")
+    logger.info(f"Namespaces in MemoryDB: {list(MemoryDB.keys())}")
     main()

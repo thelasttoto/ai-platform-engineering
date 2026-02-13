@@ -6,36 +6,18 @@
 import json
 import logging
 import os
+from typing import Literal
 
 from mcp_devops.tools.file_operations import read_local_file
+from mcp_devops.memoryDB import MemoryDB
 
 
-# Configure logging - use LOG_LEVEL from environment or default to INFO
-log_level = os.getenv("LOG_LEVEL", "INFO").upper()
-numeric_level = getattr(logging, log_level, logging.INFO)
-logging.basicConfig(level=numeric_level)
 logger = logging.getLogger("mcp_tools")
-
-# --- LLM details ---
-AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
-AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION", "2024-08-01-preview")
-AZURE_OPENAI_DEPLOYMENT = os.getenv("AZURE_OPENAI_DEPLOYMENT", "azure/gpt-4o")
-AZURE_OPENAI_ENDPOINT = os.getenv(
-    "AZURE_OPENAI_ENDPOINT", "https://litellm.prod.outshift.ai/"
-)
-
-from openai import AzureOpenAI
-
-client = AzureOpenAI(
-    api_key=AZURE_OPENAI_API_KEY,
-    azure_endpoint=AZURE_OPENAI_ENDPOINT,
-    api_version=AZURE_OPENAI_API_VERSION,
-)
 
 
 async def run_kubernetes_command(
     command: str,
-    type: str,
+    type: Literal["all", "deployment", "service", "pod", "statefulset", "daemonset", "configmap", "secret", "horizontal_pod_autoscaler", "ingress"],
     namespace: str,
     name: str = None,
     flags: str = None,
@@ -46,7 +28,7 @@ async def run_kubernetes_command(
 
     Args:
         command (str): The kubectl command to execute (e.g., "get", "describe", "apply", "delete").
-        type (str): The Kubernetes resource type (e.g., "pod", "deployment", "service").
+        type (Literal["all", "deployment", "service", "pod", "statefulset", "daemonset", "configmap", "secret", "horizontal_pod_autoscaler", "ingress"]): The Kubernetes resource type (e.g., "pod", "deployment", "service").
         namespace (str): The Kubernetes namespace.
         name (str, optional): The resource name. Defaults to None.
         flags (str, optional): Additional kubectl flags (e.g., "--context dev"). Defaults to None.
@@ -60,7 +42,7 @@ async def run_kubernetes_command(
 
     """
     logger.info(
-        "Executing Kubernetes command: %s type: %s namespace: %s name: %s flags: %s context_id: %s",
+        "Executing Kubernetes command: %s, type: %s, namespace: %s, name: %s, flags: %s, context_id: %s",
         command,
         type,
         namespace,
@@ -84,18 +66,30 @@ async def run_kubernetes_command(
         logger.error(error_msg)
         return f"Error: {error_msg}"
 
-    if command == "get":
-        resources_path = os.path.join(namespace, "main_resources.json")
-        resources_content = await read_local_file(resources_path, context_id)
+    try:
+        if command == "get":
+            if namespace not in MemoryDB and namespace != "all":
+                error_msg = f"Namespace '{namespace}' not found in MemoryDB"
+                logger.error(error_msg)
+                return f"Error: {error_msg}"
+            
+            result = []
+            for resource in MemoryDB.get(namespace, {}).Resources:
+                if not _is_equal_type(type, resource.Type):
+                    continue
+                if name and resource.Name != name:
+                    continue
+                result.append(resource.model_dump())
 
-        if resources_content.startswith("Error:"):
-            logger.error(resources_content)
-            return resources_content
+            logger.info(f"Found {len(result)} resources matching type '{type}' in namespace '{namespace}'")
+            logger.debug(f"Resources found: {result}") 
+            return json.dumps(result, indent=2)
 
-        return process_kubernetes_resources(resources_content, type)
-
-    return "To be implemented"
-
+        return "To be implemented"
+    
+    except Exception as e:
+        logger.exception("Error executing Kubernetes command")
+        return f"Error executing Kubernetes command: {str(e)}"
 
 def process_kubernetes_resources(resources_content: str, resource_type: str) -> str:
     """
@@ -108,6 +102,22 @@ def process_kubernetes_resources(resources_content: str, resource_type: str) -> 
     Returns:
                 str: JSON-formatted list of resources matching the requested type.
     """
+    # --- LLM details ---
+    AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
+    AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION", "2024-08-01-preview")
+    AZURE_OPENAI_DEPLOYMENT = os.getenv("AZURE_OPENAI_DEPLOYMENT", "azure/gpt-4o")
+    AZURE_OPENAI_ENDPOINT = os.getenv(
+        "AZURE_OPENAI_ENDPOINT", "https://litellm.prod.outshift.ai/"
+    )
+
+    from openai import AzureOpenAI
+
+    client = AzureOpenAI(
+        api_key=AZURE_OPENAI_API_KEY,
+        azure_endpoint=AZURE_OPENAI_ENDPOINT,
+        api_version=AZURE_OPENAI_API_VERSION,
+    )
+
     prompt = f"""You are a helpful assistant that filters Terraform resources JSON by type.
 Given the following JSON content, return a JSON array of resources whose type equals "{resource_type}".
 If the resource is not found, try to translate the resource type to the terraform equivalent.
@@ -137,3 +147,19 @@ Return format:
         return json.dumps(parsed)
     except json.JSONDecodeError:
         return json.dumps({"raw": content})
+
+def _is_equal_type(request_type: str, resource_type: str) -> bool:
+    """
+    Compares the requested resource type with the actual resource type, accounting for potential differences in naming conventions.
+
+    Args:
+        request_type (str): The resource type specified in the request (e.g., "pod", "deployment").
+        resource_type (str): The actual resource type from the data (e.g., "kubernetes_pod", "kubernetes_deployment").
+
+    Returns:
+        bool: True if the types are considered equivalent, False otherwise.
+    """
+    normalized_request_type = request_type.lower().replace("_", "")
+    normalized_resource_type = resource_type.lower().replace("_", "")
+
+    return normalized_request_type in normalized_resource_type
