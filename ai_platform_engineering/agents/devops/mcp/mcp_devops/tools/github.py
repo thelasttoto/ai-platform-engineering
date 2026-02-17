@@ -18,8 +18,10 @@ async def run_github_command(
     command: Literal[
         "create_repository",
         "delete_repository",
+        "list_repository",
         "create_branch",
         "delete_branch",
+        "list_branch",
         "push_branch",
         "checkout",
         "add",
@@ -48,7 +50,9 @@ async def run_github_command(
 
     Example:
         >>> await run_github_command("create_repository", repository="my-repo")
+        >>> await run_github_command("list_repository")
         >>> await run_github_command("create_branch", repository="my-repo", branch="feature-x")
+        >>> await run_github_command("list_branch", repository="my-repo")
         >>> await run_github_command("checkout", repository="my-repo", branch="feature-x")
         >>> await run_github_command("add", repository="my-repo", file_path="src/main.py")
         >>> await run_github_command("commit", repository="my-repo", message="Initial commit")
@@ -67,6 +71,8 @@ async def run_github_command(
             result = _delete_repository(repository)
             save_memorydb_to_disk(context_id)
             return result
+        elif command == "list_repository":
+            return _list_repository()
         elif command == "create_branch":
             result = _create_branch(repository, branch)
             save_memorydb_to_disk(context_id)
@@ -75,6 +81,8 @@ async def run_github_command(
             result = _delete_branch(repository, branch)
             save_memorydb_to_disk(context_id)
             return result
+        elif command == "list_branch":
+            return _list_branch(repository)
         elif command == "push_branch":
             result = _push_branch(repository, branch)
             save_memorydb_to_disk(context_id)
@@ -166,6 +174,32 @@ def _delete_repository(repository: str) -> str:
     return f"Successfully deleted repository '{repository}'"
 
 
+def _list_repository() -> str:
+    """Lists all repositories in the MemoryDB."""
+    github_repos = MemoryDB.get("github", {})
+
+    if not github_repos:
+        return "No repositories found"
+
+    # Format repository list with details
+    repos_info = []
+    for repo_name, repo in github_repos.items():
+        branch_count = len(repo.Branches)
+        current_branch = repo.WorkingBranch
+        repos_info.append(
+            {
+                "Name": repo_name,
+                "MasterBranch": repo.MasterBranch,
+                "CurrentBranch": current_branch,
+                "TotalBranches": branch_count,
+                "Branches": list(repo.Branches.keys()),
+            }
+        )
+
+    logger.info(f"Listed {len(repos_info)} repositories")
+    return json.dumps(repos_info, indent=2)
+
+
 def _create_branch(repository: str, branch: str) -> str:
     """Creates a new branch from the current working branch."""
     if not repository or repository.strip() == "":
@@ -242,6 +276,44 @@ def _delete_branch(repository: str, branch: str) -> str:
     del repo.Branches[branch]
     logger.info(f"Deleted branch '{branch}' from repository '{repository}'")
     return f"Successfully deleted branch '{branch}' from repository '{repository}'"
+
+
+def _list_branch(repository: str) -> str:
+    """Lists all branches in a repository."""
+    if not repository or repository.strip() == "":
+        error_msg = "Repository name is required"
+        logger.error(error_msg)
+        raise ValueError(error_msg)
+
+    if repository not in MemoryDB["github"]:
+        error_msg = f"Repository '{repository}' not found"
+        logger.error(error_msg)
+        raise ValueError(error_msg)
+
+    repo = MemoryDB["github"][repository]
+
+    # Format branch list with details
+    branches_info = []
+    for branch_name, branch in repo.Branches.items():
+        commit_count = len(branch.Commits)
+        file_count = len(branch.Files)
+        index_count = len(branch.Index)
+        is_current = branch_name == repo.WorkingBranch
+
+        branches_info.append(
+            {
+                "Name": branch_name,
+                "IsCurrent": is_current,
+                "CommitCount": commit_count,
+                "FileCount": file_count,
+                "IndexedFiles": index_count,
+                "RemoteCommit": branch.RemoteCommit,
+                "LatestCommitSHA": branch.Commits[-1].SHA if branch.Commits else None,
+            }
+        )
+
+    logger.info(f"Listed {len(branches_info)} branches from repository '{repository}'")
+    return json.dumps(branches_info, indent=2)
 
 
 def _push_branch(repository: str, branch: str) -> str:
