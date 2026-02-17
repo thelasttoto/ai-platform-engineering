@@ -79,5 +79,7 @@ def main():
 if __name__ == "__main__":
     load_memorydb_from_disk("default")  # Load MemoryDB from disk at startup
     logger.info("Loaded MemoryDB from disk")
-    logger.info(f"Namespaces in MemoryDB: {list(MemoryDB.keys())}")
+    logger.info(
+        f"Namespaces in MemoryDB: {list(MemoryDB.get('kubernetes', {}).keys())}"
+    )
     main()

@@ -11,8 +11,10 @@ def _fixture_paths() -> list[Path]:
 
 
 @pytest.mark.parametrize("terraform_path", _fixture_paths())
-def test_process_terraform_configuration_with_hcl_parser_displays_memorydb(terraform_path, capsys):
-    terraform_module.MemoryDB.clear()
+def test_process_terraform_configuration_with_hcl_parser_displays_memorydb(
+    terraform_path, capsys
+):
+    terraform_module.MemoryDB["kubernetes"] = {}
 
     terraform_content = terraform_path.read_text()
 
@@ -22,15 +24,17 @@ def test_process_terraform_configuration_with_hcl_parser_displays_memorydb(terra
     captured = capsys.readouterr()
 
     assert "finance-production" in captured.out
-    assert "finance-production" in terraform_module.MemoryDB
+    assert "finance-production" in terraform_module.MemoryDB["kubernetes"]
 
-    namespace = terraform_module.MemoryDB["finance-production"]
+    namespace = terraform_module.MemoryDB["kubernetes"]["finance-production"]
     assert namespace.Name == "finance-production"
-    
+
     found = False
     for resource in namespace.Resources:
-        if resource.Type == "kubernetes_config_map" and resource.Name == "bank-app-v1-config":
+        if (
+            resource.Type == "kubernetes_config_map"
+            and resource.Name == "bank-app-v1-config"
+        ):
             found = True
             break
     assert found == True
-    

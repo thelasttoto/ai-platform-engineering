@@ -9,7 +9,7 @@ from mcp_devops.tools.models import KubeNamespace
 # Base directory for all file operations (same as file_operations.py)
 BASE_DIR = "/var/tmp/caipe/devops"
 
-MemoryDB = {}
+MemoryDB = {"kubernetes": {}}
 
 
 def save_memorydb_to_disk(context_id: str) -> dict:
@@ -32,7 +32,8 @@ def save_memorydb_to_disk(context_id: str) -> dict:
     os.makedirs(output_dir, exist_ok=True)
 
     saved_files = {}
-    for namespace_name, namespace in MemoryDB.items():
+    kubernetes_namespaces = MemoryDB.get("kubernetes", {})
+    for namespace_name, namespace in kubernetes_namespaces.items():
         file_path = os.path.join(output_dir, f"{namespace_name}.json")
         payload = namespace.model_dump()
         with open(file_path, "w", encoding="utf-8") as file_handle:
@@ -62,7 +63,7 @@ def load_memorydb_from_disk(context_id: str) -> dict:
     if not os.path.isdir(input_dir):
         os.makedirs(input_dir, exist_ok=True)
 
-    MemoryDB.clear()
+    MemoryDB["kubernetes"] = {}
 
     for filename in os.listdir(input_dir):
         if not filename.endswith(".json"):
@@ -71,6 +72,6 @@ def load_memorydb_from_disk(context_id: str) -> dict:
         with open(file_path, "r", encoding="utf-8") as file_handle:
             payload = json.load(file_handle)
         namespace = KubeNamespace(**payload)
-        MemoryDB[namespace.Name] = namespace
+        MemoryDB["kubernetes"][namespace.Name] = namespace
 
     return MemoryDB

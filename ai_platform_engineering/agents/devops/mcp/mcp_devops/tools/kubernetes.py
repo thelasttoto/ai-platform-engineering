@@ -17,7 +17,18 @@ logger = logging.getLogger("mcp_tools")
 
 async def run_kubernetes_command(
     command: str,
-    type: Literal["all", "deployment", "service", "pod", "statefulset", "daemonset", "configmap", "secret", "horizontal_pod_autoscaler", "ingress"],
+    type: Literal[
+        "all",
+        "deployment",
+        "service",
+        "pod",
+        "statefulset",
+        "daemonset",
+        "configmap",
+        "secret",
+        "horizontal_pod_autoscaler",
+        "ingress",
+    ],
     namespace: str,
     name: str = None,
     flags: str = None,
@@ -68,28 +79,33 @@ async def run_kubernetes_command(
 
     try:
         if command == "get":
-            if namespace not in MemoryDB and namespace != "all":
+            if namespace not in MemoryDB.get("kubernetes", {}) and namespace != "all":
                 error_msg = f"Namespace '{namespace}' not found in MemoryDB"
                 logger.error(error_msg)
                 return f"Error: {error_msg}"
-            
-            result = []
-            for resource in MemoryDB.get(namespace, {}).Resources:
-                if not _is_equal_type(type, resource.Type):
-                    continue
-                if name and resource.Name != name:
-                    continue
-                result.append(resource.model_dump())
 
-            logger.info(f"Found {len(result)} resources matching type '{type}' in namespace '{namespace}'")
-            logger.debug(f"Resources found: {result}") 
+            result = []
+            kubernetes_ns = MemoryDB.get("kubernetes", {}).get(namespace)
+            if kubernetes_ns:
+                for resource in kubernetes_ns.Resources:
+                    if not _is_equal_type(type, resource.Type):
+                        continue
+                    if name and resource.Name != name:
+                        continue
+                    result.append(resource.model_dump())
+
+            logger.info(
+                f"Found {len(result)} resources matching type '{type}' in namespace '{namespace}'"
+            )
+            logger.debug(f"Resources found: {result}")
             return json.dumps(result, indent=2)
 
         return "To be implemented"
-    
+
     except Exception as e:
         logger.exception("Error executing Kubernetes command")
         return f"Error executing Kubernetes command: {str(e)}"
+
 
 def process_kubernetes_resources(resources_content: str, resource_type: str) -> str:
     """
@@ -104,7 +120,9 @@ def process_kubernetes_resources(resources_content: str, resource_type: str) -> 
     """
     # --- LLM details ---
     AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
-    AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION", "2024-08-01-preview")
+    AZURE_OPENAI_API_VERSION = os.getenv(
+        "AZURE_OPENAI_API_VERSION", "2024-08-01-preview"
+    )
     AZURE_OPENAI_DEPLOYMENT = os.getenv("AZURE_OPENAI_DEPLOYMENT", "azure/gpt-4o")
     AZURE_OPENAI_ENDPOINT = os.getenv(
         "AZURE_OPENAI_ENDPOINT", "https://litellm.prod.outshift.ai/"
@@ -147,6 +165,7 @@ Return format:
         return json.dumps(parsed)
     except json.JSONDecodeError:
         return json.dumps({"raw": content})
+
 
 def _is_equal_type(request_type: str, resource_type: str) -> bool:
     """
