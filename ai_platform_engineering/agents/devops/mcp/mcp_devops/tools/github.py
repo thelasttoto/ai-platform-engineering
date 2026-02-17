@@ -115,6 +115,7 @@ def _create_repository(repository: str) -> str:
         Commits=[initial_commit],
         Files=["README.md"],
         Index=[],
+        RemoteCommit=None,
     )
 
     # Create repository with master branch
@@ -178,6 +179,7 @@ def _create_branch(repository: str, branch: str) -> str:
         Commits=working_branch.Commits.copy(),
         Files=working_branch.Files.copy(),
         Index=[],
+        RemoteCommit=None,
     )
 
     repo.Branches[branch] = new_branch
@@ -248,8 +250,21 @@ def _push_branch(repository: str, branch: str) -> str:
         logger.error(error_msg)
         raise ValueError(error_msg)
 
-    logger.info(f"Pushed branch '{branch}' to repository '{repository}'")
-    return f"Successfully pushed branch '{branch}' to repository '{repository}'"
+    target_branch = repo.Branches[branch]
+
+    # Update remote commit to the last commit SHA, or None if no commits
+    if target_branch.Commits:
+        target_branch.RemoteCommit = target_branch.Commits[-1].SHA
+        logger.info(
+            f"Pushed branch '{branch}' to repository '{repository}' (remote commit: {target_branch.RemoteCommit})"
+        )
+        return f"Successfully pushed branch '{branch}' to repository '{repository}' (remote commit: {target_branch.RemoteCommit})"
+    else:
+        target_branch.RemoteCommit = None
+        logger.info(
+            f"Pushed branch '{branch}' to repository '{repository}' (no commits)"
+        )
+        return f"Successfully pushed branch '{branch}' to repository '{repository}' (no commits)"
 
 
 def _checkout(repository: str, branch: str) -> str:

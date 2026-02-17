@@ -102,6 +102,7 @@ class GitBranch(BaseModel):
     - Commits (list[GitCommit]): List of commits in this branch.
     - Files (list[str]): List of files in this branch.
     - Index (list[str]): List of files staged for commit (index).
+    - RemoteCommit (str | None): SHA of the last commit pushed to remote, or None if never pushed.
     """
 
     Name: str = Field(description="The name of the branch.")
@@ -113,6 +114,9 @@ class GitBranch(BaseModel):
     )
     Index: list[str] = Field(
         default_factory=list, description="List of files staged for commit."
+    )
+    RemoteCommit: str | None = Field(
+        default=None, description="SHA of the last commit pushed to remote."
     )
 
 
