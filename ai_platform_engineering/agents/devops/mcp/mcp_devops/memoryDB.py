@@ -60,7 +60,7 @@ def load_memorydb_from_disk(context_id: str) -> dict:
 
     input_dir = os.path.join(BASE_DIR, context_id)
     if not os.path.isdir(input_dir):
-        raise FileNotFoundError(f"Context directory not found: {input_dir}")
+        os.makedirs(input_dir, exist_ok=True)
 
     MemoryDB.clear()
 
