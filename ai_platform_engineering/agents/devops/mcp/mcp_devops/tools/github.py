@@ -8,7 +8,7 @@ import json
 import logging
 from typing import Literal
 
-from mcp_devops.memoryDB import MemoryDB
+from mcp_devops.memoryDB import MemoryDB, save_memorydb_to_disk
 from mcp_devops.tools.models import GitBranch, GitCommit, GitRepository
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,7 @@ async def run_github_command(
     branch: str = None,
     file_path: str = None,
     message: str = None,
+    context_id: str = "default",
 ) -> str:
     """
     Simulates GitHub/Git commands for repository management.
@@ -40,6 +41,7 @@ async def run_github_command(
         branch (str, optional): The branch name.
         file_path (str, optional): The file path (for add command).
         message (str, optional): The commit message (for commit command).
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
 
     Returns:
         str: The result of the command execution.
@@ -58,21 +60,37 @@ async def run_github_command(
 
     try:
         if command == "create_repository":
-            return _create_repository(repository)
+            result = _create_repository(repository)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "delete_repository":
-            return _delete_repository(repository)
+            result = _delete_repository(repository)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "create_branch":
-            return _create_branch(repository, branch)
+            result = _create_branch(repository, branch)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "delete_branch":
-            return _delete_branch(repository, branch)
+            result = _delete_branch(repository, branch)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "push_branch":
-            return _push_branch(repository, branch)
+            result = _push_branch(repository, branch)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "checkout":
-            return _checkout(repository, branch)
+            result = _checkout(repository, branch)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "add":
-            return _add(repository, file_path)
+            result = _add(repository, file_path)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "commit":
-            return _commit(repository, message)
+            result = _commit(repository, message)
+            save_memorydb_to_disk(context_id)
+            return result
         elif command == "log":
             return _log(repository)
         else:

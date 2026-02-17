@@ -4,7 +4,7 @@
 import json
 import os
 
-from mcp_devops.tools.models import KubeNamespace
+from mcp_devops.tools.models import KubeNamespace, GitRepository
 
 # Base directory for all file operations (same as file_operations.py)
 BASE_DIR = "/var/tmp/caipe/devops"
@@ -14,10 +14,10 @@ MemoryDB = {"kubernetes": {}, "github": {}}
 
 def save_memorydb_to_disk(context_id: str) -> dict:
     """
-    Saves MemoryDB to BASE_DIR/{context_id}, one file per namespace.
+    Saves MemoryDB to BASE_DIR/{context_id}, one file per namespace and a github.json file.
 
-    Each file is named {namespace}.json and contains the namespace and its resources
-    in JSON format using Pydantic export.
+    Each Kubernetes namespace file is named {namespace}.json and contains the namespace and its resources
+    in JSON format using Pydantic export. GitHub data is saved to github.json.
 
     Args:
         context_id (str): Context identifier for organizing Terraform operations.
@@ -32,6 +32,8 @@ def save_memorydb_to_disk(context_id: str) -> dict:
     os.makedirs(output_dir, exist_ok=True)
 
     saved_files = {}
+
+    # Save Kubernetes namespaces
     kubernetes_namespaces = MemoryDB.get("kubernetes", {})
     for namespace_name, namespace in kubernetes_namespaces.items():
         file_path = os.path.join(output_dir, f"{namespace_name}.json")
@@ -40,21 +42,33 @@ def save_memorydb_to_disk(context_id: str) -> dict:
             json.dump(payload, file_handle, indent=2, ensure_ascii=False)
         saved_files[namespace_name] = file_path
 
+    # Save GitHub repositories
+    github_repos = MemoryDB.get("github", {})
+    if github_repos:
+        github_file_path = os.path.join(output_dir, "github.json")
+        github_payload = {
+            repo_name: repo.model_dump() for repo_name, repo in github_repos.items()
+        }
+        with open(github_file_path, "w", encoding="utf-8") as file_handle:
+            json.dump(github_payload, file_handle, indent=2, ensure_ascii=False)
+        saved_files["github"] = github_file_path
+
     return saved_files
 
 
 def load_memorydb_from_disk(context_id: str) -> dict:
     """
-    Loads MemoryDB from BASE_DIR/{context_id}, one file per namespace.
+    Loads MemoryDB from BASE_DIR/{context_id}, one file per namespace and github.json.
 
-    Each file must be named {namespace}.json and contain a JSON payload that can
+    Each namespace file must be named {namespace}.json and contain a JSON payload that can
     be parsed into a KubeNamespace using Pydantic export/import.
+    GitHub data is loaded from github.json if it exists.
 
     Args:
         context_id (str): Context identifier for organizing Terraform operations.
 
     Returns:
-        dict: The populated MemoryDB mapping namespace name to KubeNamespace.
+        dict: The populated MemoryDB mapping namespace name to KubeNamespace and repositories.
     """
     if not context_id or context_id.strip() == "":
         raise ValueError("context_id must be a non-empty string")
@@ -66,7 +80,10 @@ def load_memorydb_from_disk(context_id: str) -> dict:
     MemoryDB["kubernetes"] = {}
     MemoryDB["github"] = {}
 
+    # Load Kubernetes namespaces
     for filename in os.listdir(input_dir):
+        if filename == "github.json":
+            continue  # Skip github.json, handled separately
         if not filename.endswith(".json"):
             continue
         file_path = os.path.join(input_dir, filename)
@@ -74,5 +91,14 @@ def load_memorydb_from_disk(context_id: str) -> dict:
             payload = json.load(file_handle)
         namespace = KubeNamespace(**payload)
         MemoryDB["kubernetes"][namespace.Name] = namespace
+
+    # Load GitHub repositories
+    github_file_path = os.path.join(input_dir, "github.json")
+    if os.path.exists(github_file_path):
+        with open(github_file_path, "r", encoding="utf-8") as file_handle:
+            github_payload = json.load(file_handle)
+        for repo_name, repo_data in github_payload.items():
+            repository = GitRepository(**repo_data)
+            MemoryDB["github"][repo_name] = repository
 
     return MemoryDB

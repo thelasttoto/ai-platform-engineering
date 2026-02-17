@@ -91,6 +91,14 @@ agent_prompts:
   confluence:
     system_prompt: |
       If the user's prompt is related to Confluence operations, such as creating a new Confluence page, updating an existing page, retrieving the content of a page, or searching for pages, assign the task to the Confluence agent.
+  devops:
+    system_prompt: |
+      If the user's prompt is related to DevOps operations, assign the task to the DevOps agent. This includes:
+      - Terraform operations (init, plan, apply, get) for infrastructure as code
+      - Kubernetes cluster operations (list resources, get deployments, pods, services)
+      - GitHub repository simulation (create/delete repositories, create/delete branches, checkout, add files, commit changes, push branches, view commit logs)
+      - File operations for DevOps workflows
+      - Bash script execution for automation
   github:
     system_prompt: |
       If the user's prompt is related to GitHub operations, such as creating a new repository, listing open pull requests, merging a pull request, closing an issue, or getting the latest commit, assign the task to the GitHub agent.
@@ -149,6 +157,13 @@ agent_skill_examples:
     - "Get cluster nodes list in our Kubernetes environment."
     - "List all running pods in our Kubernetes cluster."
     - "Retrieve the list of Kubernetes deployments in the namespace 'aws_app_namespace_1'."
+    - "Create a new repository called 'my-app'"
+    - "Create a feature branch called 'feature-auth' in repository 'my-app'"
+    - "Switch to branch 'feature-auth' in repository 'my-app'"
+    - "Add file 'src/main.py' to the git index in repository 'my-app'"
+    - "Commit changes with message 'Add authentication module' in repository 'my-app'"
+    - "Push branch 'feature-auth' to repository 'my-app'"
+    - "Show commit history for repository 'my-app'"
   github:
     - "Show open pull requests for a repository"
     - "Get recent commits from a repository"

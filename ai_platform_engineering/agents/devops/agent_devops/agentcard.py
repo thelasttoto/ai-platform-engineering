@@ -12,18 +12,30 @@ load_dotenv()
 # Modify these values for your specific agent
 # ==================================================
 AGENT_NAME = "devops"
-AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities and assistance."
+AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, and GitHub repository management."
 
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands and interact with Kubernetes clusters.",
-    tags=["devops", "operations", "terraform", "kubernetes"],
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, and manage GitHub repositories (repository management, branching, commits, and version control workflows).",
+    tags=[
+        "devops",
+        "operations",
+        "terraform",
+        "kubernetes",
+        "github",
+        "git",
+        "version-control",
+    ],
     examples=[
-        "apply terraform configuration 'resource \"aws_instance\" \"example\" { ... }'",
+        'apply terraform configuration \'resource "aws_instance" "example" { ... }\'',
         "run terraform command 'plan' for terraform configuration content 'resource \"aws_instance\" \"example\" { ... }'",
         "List resources on our Kubernetes cluster.",
         "Get cluster nodes list in our Kubernetes environment.",
+        "Create a new repository called 'my-app'",
+        "Create a feature branch 'feature-auth' in repository 'my-app'",
+        "Commit changes with message 'Add authentication' in repository 'my-app'",
+        "Show commit history for repository 'my-app'",
     ],
 )
 
