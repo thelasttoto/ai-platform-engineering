@@ -9,7 +9,7 @@ from mcp_devops.tools.models import KubeNamespace
 # Base directory for all file operations (same as file_operations.py)
 BASE_DIR = "/var/tmp/caipe/devops"
 
-MemoryDB = {"kubernetes": {}}
+MemoryDB = {"kubernetes": {}, "github": {}}
 
 
 def save_memorydb_to_disk(context_id: str) -> dict:
@@ -64,6 +64,7 @@ def load_memorydb_from_disk(context_id: str) -> dict:
         os.makedirs(input_dir, exist_ok=True)
 
     MemoryDB["kubernetes"] = {}
+    MemoryDB["github"] = {}
 
     for filename in os.listdir(input_dir):
         if not filename.endswith(".json"):

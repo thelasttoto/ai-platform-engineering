@@ -31,6 +31,7 @@ from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
 from mcp_devops.tools.kubernetes import run_kubernetes_command
+from mcp_devops.tools.github import run_github_command
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
 
 
@@ -68,6 +69,10 @@ def main():
     mcp.tool()(run_bash_script)
 
     # Register Kubernetes command execution tool
+    mcp.tool()(run_kubernetes_command)
+
+    # Register GitHub command execution tool
+    mcp.tool()(run_github_command)
     mcp.tool()(run_kubernetes_command)
 
     logger.info("Registered all DevOps MCP tools")

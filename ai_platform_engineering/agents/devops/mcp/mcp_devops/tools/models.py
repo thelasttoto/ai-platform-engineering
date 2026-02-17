@@ -18,8 +18,12 @@ class KubeResource(BaseModel):
 
     Name: str = Field(description="The name of the Kubernetes resource.")
     Type: str = Field(description="The type of the Kubernetes resource.")
-    Metadata: dict = Field(description="Additional metadata about the Kubernetes resource.")
-    Parameters: dict = Field(description="Specific parameters of the Kubernetes resource.")
+    Metadata: dict = Field(
+        description="Additional metadata about the Kubernetes resource."
+    )
+    Parameters: dict = Field(
+        description="Specific parameters of the Kubernetes resource."
+    )
 
     @classmethod
     def from_dict(cls, data: dict) -> "KubeResource":
@@ -27,7 +31,7 @@ class KubeResource(BaseModel):
         Creates an instance of KubeResource from a dictionary.
 
         Args:
-            data (dict): A dictionary containing the resource information. 
+            data (dict): A dictionary containing the resource information.
                 Expected keys are 'name', 'type', and 'metadata'.
         Returns:
             KubeResource: An instance of KubeResource populated with the provided data.
@@ -49,7 +53,9 @@ class KubeNamespace(BaseModel):
     """
 
     Name: str = Field(description="The name of the Kubernetes namespace.")
-    Metadata: dict = Field(description="Additional metadata about the Kubernetes namespace.")
+    Metadata: dict = Field(
+        description="Additional metadata about the Kubernetes namespace."
+    )
     Resources: list[KubeResource] = Field(description="A list of Kubernetes resources.")
 
     @classmethod
@@ -58,7 +64,7 @@ class KubeNamespace(BaseModel):
         Creates an instance of KubeNamespace from a dictionary.
 
         Args:
-            data (dict): A dictionary containing the namespace information. 
+            data (dict): A dictionary containing the namespace information.
                 Expected keys are 'name', 'metadata', and 'resources'.
 
         Returns:
@@ -70,3 +76,64 @@ class KubeNamespace(BaseModel):
             Metadata=data.get("metadata", {}),
             Resources=resources,
         )
+
+
+class GitCommit(BaseModel):
+    """
+    A Pydantic model representing a Git commit.
+
+    Attributes:
+    - SHA (str): The SHA hash of the commit.
+    - Message (str): The commit message.
+    - Files (list[str]): List of files that were updated in this commit.
+    """
+
+    SHA: str = Field(description="The SHA hash of the commit.")
+    Message: str = Field(description="The commit message.")
+    Files: list[str] = Field(description="List of files updated in this commit.")
+
+
+class GitBranch(BaseModel):
+    """
+    A Pydantic model representing a Git branch.
+
+    Attributes:
+    - Name (str): The name of the branch.
+    - Commits (list[GitCommit]): List of commits in this branch.
+    - Files (list[str]): List of files in this branch.
+    - Index (list[str]): List of files staged for commit (index).
+    """
+
+    Name: str = Field(description="The name of the branch.")
+    Commits: list[GitCommit] = Field(
+        default_factory=list, description="List of commits in this branch."
+    )
+    Files: list[str] = Field(
+        default_factory=list, description="List of files in this branch."
+    )
+    Index: list[str] = Field(
+        default_factory=list, description="List of files staged for commit."
+    )
+
+
+class GitRepository(BaseModel):
+    """
+    A Pydantic model representing a Git repository.
+
+    Attributes:
+    - Name (str): The name of the repository.
+    - Branches (dict[str, GitBranch]): Dictionary of branches indexed by branch name.
+    - MasterBranch (str): The name of the master/main branch.
+    - WorkingBranch (str): The name of the current working branch.
+    """
+
+    Name: str = Field(description="The name of the repository.")
+    Branches: dict[str, GitBranch] = Field(
+        default_factory=dict, description="Dictionary of branches indexed by name."
+    )
+    MasterBranch: str = Field(
+        default="master", description="The name of the master/main branch."
+    )
+    WorkingBranch: str = Field(
+        default="master", description="The name of the current working branch."
+    )
