@@ -12,12 +12,12 @@ load_dotenv()
 # Modify these values for your specific agent
 # ==================================================
 AGENT_NAME = "devops"
-AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, and GitHub repository management."
+AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, GitHub repository management, and Jira project management."
 
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, and manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, and view commit logs).",
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, and view commit logs), and manage Jira projects (create/delete projects, list projects, create/get/list tasks, update task status, and link projects to repositories).",
     tags=[
         "devops",
         "operations",
@@ -26,6 +26,8 @@ agent_skill = AgentSkill(
         "github",
         "git",
         "version-control",
+        "jira",
+        "project-management",
     ],
     examples=[
         'apply terraform configuration \'resource "aws_instance" "example" { ... }\'',
@@ -38,6 +40,11 @@ agent_skill = AgentSkill(
         "List all branches in repository 'my-app'",
         "Commit changes with message 'Add authentication' in repository 'my-app'",
         "Show commit history for repository 'my-app'",
+        "Create a new Jira project called 'BACKEND'",
+        "List all Jira projects",
+        "Create a task 'Implement user authentication' in project 'BACKEND'",
+        "Update task 'BACKEND-1' status to 'in_progress'",
+        "Link Jira project 'BACKEND' to GitHub repository 'my-app'",
     ],
 )
 
