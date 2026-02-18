@@ -97,6 +97,7 @@ agent_prompts:
       - Terraform operations (init, plan, apply, get) for infrastructure as code
       - Kubernetes cluster operations (list resources, get deployments, pods, services)
       - GitHub repository simulation (create/delete repositories, list repositories, create/delete branches, list branches, checkout, add files, commit changes, push branches, view commit logs)
+      - Jira project management simulation (create/delete projects, list projects, create/get/list tasks, update task status, link projects to repositories)
       - File operations for DevOps workflows
       - Bash script execution for automation
   github:
@@ -166,6 +167,13 @@ agent_skill_examples:
     - "Commit changes with message 'Add authentication module' in repository 'my-app'"
     - "Push branch 'feature-auth' to repository 'my-app'"
     - "Show commit history for repository 'my-app'"
+    - "Create a new Jira project called 'BACKEND'"
+    - "List all Jira projects"
+    - "Create a task 'Implement user authentication' in project 'BACKEND'"
+    - "List all tasks in project 'BACKEND'"
+    - "Update task 'BACKEND-1' status to 'in_progress'"
+    - "Get details of task 'BACKEND-1'"
+    - "Link Jira project 'BACKEND' to GitHub repository 'my-app'"
   github:
     - "Show open pull requests for a repository"
     - "Get recent commits from a repository"
