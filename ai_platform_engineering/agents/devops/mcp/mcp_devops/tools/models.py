@@ -141,3 +141,51 @@ class GitRepository(BaseModel):
     WorkingBranch: str = Field(
         default="master", description="The name of the current working branch."
     )
+
+
+class JiraTask(BaseModel):
+    """
+    A Pydantic model representing a Jira task/ticket.
+
+    Attributes:
+    - Id (str): The unique identifier of the task.
+    - Title (str): The title of the task.
+    - Description (str): The description of the task.
+    - Status (str): The status of the task (backlog, in_progress, done, rejected, blocked).
+    - Username (str): The username of the person assigned to the task.
+    - Branch (str | None): Optional branch name in the linked GitHub repository for this task.
+    """
+
+    Id: str = Field(description="The unique identifier of the task.")
+    Title: str = Field(description="The title of the task.")
+    Description: str = Field(description="The description of the task.")
+    Status: str = Field(
+        default="backlog",
+        description="The status of the task (backlog, in_progress, done, rejected, blocked).",
+    )
+    Username: str = Field(
+        default="Axel Smith", description="The username assigned to the task."
+    )
+    Branch: str | None = Field(
+        default=None,
+        description="Optional branch name in the linked GitHub repository.",
+    )
+
+
+class JiraProject(BaseModel):
+    """
+    A Pydantic model representing a Jira project.
+
+    Attributes:
+    - Name (str): The name of the project.
+    - GithubRepository (str | None): The name of the linked GitHub repository.
+    - Tasks (dict[str, JiraTask]): Dictionary of tasks indexed by task ID.
+    """
+
+    Name: str = Field(description="The name of the project.")
+    GithubRepository: str | None = Field(
+        default=None, description="The name of the linked GitHub repository."
+    )
+    Tasks: dict[str, JiraTask] = Field(
+        default_factory=dict, description="Dictionary of tasks indexed by task ID."
+    )
