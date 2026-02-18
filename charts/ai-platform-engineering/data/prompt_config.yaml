@@ -96,7 +96,7 @@ agent_prompts:
       If the user's prompt is related to DevOps operations, assign the task to the DevOps agent. This includes:
       - Terraform operations (init, plan, apply, get) for infrastructure as code
       - Kubernetes cluster operations (list resources, get deployments, pods, services)
-      - GitHub repository simulation (create/delete repositories, create/delete branches, checkout, add files, commit changes, push branches, view commit logs)
+      - GitHub repository simulation (create/delete repositories, list repositories, create/delete branches, list branches, checkout, add files, commit changes, push branches, view commit logs)
       - File operations for DevOps workflows
       - Bash script execution for automation
   github:
@@ -158,7 +158,9 @@ agent_skill_examples:
     - "List all running pods in our Kubernetes cluster."
     - "Retrieve the list of Kubernetes deployments in the namespace 'aws_app_namespace_1'."
     - "Create a new repository called 'my-app'"
+    - "List all repositories"
     - "Create a feature branch called 'feature-auth' in repository 'my-app'"
+    - "List all branches in repository 'my-app'"
     - "Switch to branch 'feature-auth' in repository 'my-app'"
     - "Add file 'src/main.py' to the git index in repository 'my-app'"
     - "Commit changes with message 'Add authentication module' in repository 'my-app'"

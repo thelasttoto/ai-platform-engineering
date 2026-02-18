@@ -17,7 +17,7 @@ AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Ter
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, and manage GitHub repositories (repository management, branching, commits, and version control workflows).",
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, and manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, and view commit logs).",
     tags=[
         "devops",
         "operations",
@@ -33,7 +33,9 @@ agent_skill = AgentSkill(
         "List resources on our Kubernetes cluster.",
         "Get cluster nodes list in our Kubernetes environment.",
         "Create a new repository called 'my-app'",
+        "List all repositories",
         "Create a feature branch 'feature-auth' in repository 'my-app'",
+        "List all branches in repository 'my-app'",
         "Commit changes with message 'Add authentication' in repository 'my-app'",
         "Show commit history for repository 'my-app'",
     ],
