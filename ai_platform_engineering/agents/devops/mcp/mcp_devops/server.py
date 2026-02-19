@@ -59,6 +59,7 @@ from mcp_devops.tools.jira import (
     jira_list_projects,
     jira_create_task,
     jira_get_task,
+    jira_get_task_description,
     jira_list_tasks,
     jira_update_task_status,
     jira_link_project_to_repository,
@@ -130,6 +131,7 @@ def main():
     mcp.tool()(jira_list_projects)
     mcp.tool()(jira_create_task)
     mcp.tool()(jira_get_task)
+    mcp.tool()(jira_get_task_description)
     mcp.tool()(jira_list_tasks)
     mcp.tool()(jira_update_task_status)
     mcp.tool()(jira_link_project_to_repository)

@@ -58,6 +58,7 @@ agent_skill = AgentSkill(
         "List all Jira projects",
         "Create a task 'Implement user authentication' in project 'BACKEND'",
         "Get details of task 'BACKEND-1'",
+        "Get the description of task 'BACKEND-1'",
         "List all tasks in project 'BACKEND'",
         "Update task 'BACKEND-1' status to 'in_progress'",
         "Link Jira project 'BACKEND' to GitHub repository 'my-app'",

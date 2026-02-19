@@ -262,6 +262,59 @@ async def jira_get_task(project: str, task_id: str) -> str:
         return f"Error: {error_msg}"
 
 
+async def jira_get_task_description(project: str, task_id: str) -> str:
+    """
+    Gets the raw description of a specific task.
+
+    Args:
+        project (str): The project name.
+        task_id (str): The task ID.
+
+    Returns:
+        str: The raw task description text.
+
+    Example:
+        >>> await jira_get_task_description("my-project", "MY-PROJECT-1")
+    """
+    logger.info(f"Getting description for task '{task_id}' from project '{project}'")
+
+    try:
+        if not project or project.strip() == "":
+            error_msg = "Project name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not task_id or task_id.strip() == "":
+            error_msg = "Task ID is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if project not in MemoryDB["jira"]:
+            error_msg = f"Project '{project}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        proj = MemoryDB["jira"][project]
+
+        if task_id not in proj.Tasks:
+            error_msg = f"Task '{task_id}' not found in project '{project}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        task = proj.Tasks[task_id]
+        description = task.Description if task.Description else ""
+
+        logger.info(
+            f"Retrieved description for task '{task_id}' from project '{project}'"
+        )
+        return description
+
+    except Exception as e:
+        error_msg = f"Error getting task description: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
 async def jira_list_tasks(project: str) -> str:
     """
     Lists all tasks in a project.
