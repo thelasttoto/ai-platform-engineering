@@ -66,6 +66,7 @@ async def github_create_repository(repository: str, context_id: str = "default")
             Branches={"master": master_branch},
             MasterBranch="master",
             WorkingBranch="master",
+            Secrets={},
         )
 
         MemoryDB["github"][repository] = new_repo
@@ -659,5 +660,117 @@ async def github_log(repository: str) -> str:
 
     except Exception as e:
         error_msg = f"Error listing commits: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_set_secret(
+    repository: str, secret: str, context_id: str = "default"
+) -> str:
+    """
+    Sets a secret (key-value pair) for a repository.
+
+    Args:
+        repository (str): The repository name.
+        secret (str): The secret in format "key=value".
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await github_set_secret("my-repo", "API_KEY=secret123")
+    """
+    logger.info(f"Setting secret for repository '{repository}'")
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not secret or secret.strip() == "":
+            error_msg = "Secret is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Parse secret in format "key=value"
+        if "=" not in secret:
+            error_msg = "Secret must be in format 'key=value'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        key, value = secret.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+
+        if not key:
+            error_msg = "Secret key cannot be empty"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        # Set the secret
+        repo.Secrets[key] = value
+        save_memorydb_to_disk(context_id)
+
+        logger.info(f"Set secret '{key}' for repository '{repository}'")
+        return f"Successfully set secret '{key}' for repository '{repository}'"
+
+    except Exception as e:
+        error_msg = f"Error setting secret: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_get_secrets(repository: str) -> str:
+    """
+    Gets all secrets for a repository.
+
+    Args:
+        repository (str): The repository name.
+
+    Returns:
+        str: JSON formatted list of secret keys (values are hidden for security).
+
+    Example:
+        >>> await github_get_secrets("my-repo")
+    """
+    logger.info(f"Getting secrets for repository '{repository}'")
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        if not repo.Secrets:
+            return f"No secrets found for repository '{repository}'"
+
+        # Return secret keys only (hide values for security)
+        secrets_list = [
+            {"Key": key, "Value": "***hidden***"} for key in repo.Secrets.keys()
+        ]
+
+        logger.info(
+            f"Retrieved {len(secrets_list)} secrets from repository '{repository}'"
+        )
+        return json.dumps(secrets_list, indent=2)
+
+    except Exception as e:
+        error_msg = f"Error getting secrets: {str(e)}"
         logger.error(error_msg)
         return f"Error: {error_msg}"

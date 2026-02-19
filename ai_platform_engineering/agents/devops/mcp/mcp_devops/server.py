@@ -43,6 +43,8 @@ from mcp_devops.tools.github import (
     github_add,
     github_commit,
     github_log,
+    github_set_secret,
+    github_get_secrets,
 )
 from mcp_devops.tools.jira import run_jira_command
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
@@ -96,6 +98,8 @@ def main():
     mcp.tool()(github_add)
     mcp.tool()(github_commit)
     mcp.tool()(github_log)
+    mcp.tool()(github_set_secret)
+    mcp.tool()(github_get_secrets)
 
     # Register Jira command execution tool
     mcp.tool()(run_jira_command)

@@ -129,6 +129,7 @@ class GitRepository(BaseModel):
     - Branches (dict[str, GitBranch]): Dictionary of branches indexed by branch name.
     - MasterBranch (str): The name of the master/main branch.
     - WorkingBranch (str): The name of the current working branch.
+    - Secrets (dict[str, str]): Dictionary of secrets (key-value pairs) for the repository.
     """
 
     Name: str = Field(description="The name of the repository.")
@@ -140,6 +141,9 @@ class GitRepository(BaseModel):
     )
     WorkingBranch: str = Field(
         default="master", description="The name of the current working branch."
+    )
+    Secrets: dict[str, str] = Field(
+        default_factory=dict, description="Dictionary of secrets (key-value pairs)."
     )
 
 
