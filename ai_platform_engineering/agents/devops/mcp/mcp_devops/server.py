@@ -31,7 +31,19 @@ from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
 from mcp_devops.tools.kubernetes import run_kubernetes_command
-from mcp_devops.tools.github import run_github_command
+from mcp_devops.tools.github import (
+    github_create_repository,
+    github_delete_repository,
+    github_list_repository,
+    github_create_branch,
+    github_delete_branch,
+    github_list_branch,
+    github_push_branch,
+    github_checkout,
+    github_add,
+    github_commit,
+    github_log,
+)
 from mcp_devops.tools.jira import run_jira_command
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
 
@@ -72,8 +84,18 @@ def main():
     # Register Kubernetes command execution tool
     mcp.tool()(run_kubernetes_command)
 
-    # Register GitHub command execution tool
-    mcp.tool()(run_github_command)
+    # Register GitHub tools
+    mcp.tool()(github_create_repository)
+    mcp.tool()(github_delete_repository)
+    mcp.tool()(github_list_repository)
+    mcp.tool()(github_create_branch)
+    mcp.tool()(github_delete_branch)
+    mcp.tool()(github_list_branch)
+    mcp.tool()(github_push_branch)
+    mcp.tool()(github_checkout)
+    mcp.tool()(github_add)
+    mcp.tool()(github_commit)
+    mcp.tool()(github_log)
 
     # Register Jira command execution tool
     mcp.tool()(run_jira_command)
