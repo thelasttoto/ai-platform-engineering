@@ -93,6 +93,21 @@ class GitCommit(BaseModel):
     Files: list[str] = Field(description="List of files updated in this commit.")
 
 
+class GitCollaborator(BaseModel):
+    """
+    A Pydantic model representing a repository collaborator.
+
+    Attributes:
+    - Username (str): The username of the collaborator.
+    - Role (str): The role of the collaborator (OWNER, ADMIN, VIEWER).
+    """
+
+    Username: str = Field(description="The username of the collaborator.")
+    Role: str = Field(
+        description="The role of the collaborator (OWNER, ADMIN, VIEWER)."
+    )
+
+
 class GitBranch(BaseModel):
     """
     A Pydantic model representing a Git branch.
@@ -130,6 +145,7 @@ class GitRepository(BaseModel):
     - MasterBranch (str): The name of the master/main branch.
     - WorkingBranch (str): The name of the current working branch.
     - Secrets (dict[str, str]): Dictionary of secrets (key-value pairs) for the repository.
+    - Team (list[GitCollaborator]): List of collaborators with their roles.
     """
 
     Name: str = Field(description="The name of the repository.")
@@ -144,6 +160,9 @@ class GitRepository(BaseModel):
     )
     Secrets: dict[str, str] = Field(
         default_factory=dict, description="Dictionary of secrets (key-value pairs)."
+    )
+    Team: list[GitCollaborator] = Field(
+        default_factory=list, description="List of collaborators with their roles."
     )
 
 

@@ -11,6 +11,20 @@ BASE_DIR = "/var/tmp/caipe/devops"
 
 MemoryDB = {"kubernetes": {}, "github": {}, "jira": {}}
 
+# Static list of users for the DevOps platform
+USERS = [
+    "Axel Smith",
+    "Sarah Chen",
+    "Marcus Johnson",
+    "Emily Rodriguez",
+    "David Kim",
+    "Olivia Patel",
+    "James Martinez",
+    "Sophia Anderson",
+    "Michael O'Brien",
+    "Isabella Taylor",
+]
+
 
 def save_memorydb_to_disk(context_id: str) -> dict:
     """

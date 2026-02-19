@@ -12,12 +12,12 @@ load_dotenv()
 # Modify these values for your specific agent
 # ==================================================
 AGENT_NAME = "devops"
-AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, GitHub repository management with secrets, and Jira project management."
+AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, GitHub repository management with secrets and team collaboration, and Jira project management."
 
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, view commit logs, and manage secrets), and manage Jira projects (create/delete projects, list projects, create/get/list tasks, update task status, and link projects to repositories).",
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, view commit logs, manage secrets, and manage collaborators with role-based access), and manage Jira projects (create/delete projects, list projects, create/get/list tasks, update task status, and link projects to repositories).",
     tags=[
         "devops",
         "operations",
@@ -27,6 +27,8 @@ agent_skill = AgentSkill(
         "git",
         "version-control",
         "secrets",
+        "team-management",
+        "collaborators",
         "jira",
         "project-management",
     ],
@@ -43,6 +45,10 @@ agent_skill = AgentSkill(
         "Show commit history for repository 'my-app'",
         "Set a secret 'API_KEY=secret123' in repository 'my-app'",
         "Get all secrets for repository 'my-app'",
+        "Add Sarah Chen as ADMIN to repository 'my-app'",
+        "Remove collaborator from repository 'my-app'",
+        "List all collaborators for repository 'my-app'",
+        "Get user information for 'Axel Smith' showing all repositories",
         "Create a new Jira project called 'BACKEND'",
         "List all Jira projects",
         "Create a task 'Implement user authentication' in project 'BACKEND'",

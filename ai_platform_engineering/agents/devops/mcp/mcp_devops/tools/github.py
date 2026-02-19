@@ -7,8 +7,8 @@ import hashlib
 import json
 import logging
 
-from mcp_devops.memoryDB import MemoryDB, save_memorydb_to_disk
-from mcp_devops.tools.models import GitBranch, GitCommit, GitRepository
+from mcp_devops.memoryDB import MemoryDB, save_memorydb_to_disk, USERS
+from mcp_devops.tools.models import GitBranch, GitCommit, GitRepository, GitCollaborator
 
 logger = logging.getLogger(__name__)
 
@@ -60,13 +60,15 @@ async def github_create_repository(repository: str, context_id: str = "default")
             RemoteCommit=None,
         )
 
-        # Create repository with master branch
+        # Create repository with master branch and default owner
+        owner = GitCollaborator(Username="Axel Smith", Role="OWNER")
         new_repo = GitRepository(
             Name=repository,
             Branches={"master": master_branch},
             MasterBranch="master",
             WorkingBranch="master",
             Secrets={},
+            Team=[owner],
         )
 
         MemoryDB["github"][repository] = new_repo
@@ -772,5 +774,255 @@ async def github_get_secrets(repository: str) -> str:
 
     except Exception as e:
         error_msg = f"Error getting secrets: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_add_collaborator(
+    repository: str, username: str, role: str, context_id: str = "default"
+) -> str:
+    """
+    Adds a collaborator to a repository team.
+
+    Args:
+        repository (str): The repository name.
+        username (str): The username of the collaborator (must be in USERS list).
+        role (str): The role of the collaborator (OWNER, ADMIN, VIEWER).
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await github_add_collaborator("my-repo", "Sarah Chen", "ADMIN")
+    """
+    logger.info(
+        f"Adding collaborator '{username}' with role '{role}' to repository '{repository}'"
+    )
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not username or username.strip() == "":
+            error_msg = "Username is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not role or role.strip() == "":
+            error_msg = "Role is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Validate username is in USERS list
+        if username not in USERS:
+            error_msg = f"Username '{username}' is not a valid user. Valid users: {', '.join(USERS)}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Validate role
+        valid_roles = ["OWNER", "ADMIN", "VIEWER"]
+        if role.upper() not in valid_roles:
+            error_msg = f"Invalid role '{role}'. Valid roles: {', '.join(valid_roles)}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        # Check if user is already a collaborator
+        for collaborator in repo.Team:
+            if collaborator.Username == username:
+                error_msg = f"User '{username}' is already a collaborator on repository '{repository}'"
+                logger.error(error_msg)
+                raise ValueError(error_msg)
+
+        # Add collaborator
+        new_collaborator = GitCollaborator(Username=username, Role=role.upper())
+        repo.Team.append(new_collaborator)
+        save_memorydb_to_disk(context_id)
+
+        logger.info(
+            f"Added collaborator '{username}' with role '{role}' to repository '{repository}'"
+        )
+        return f"Successfully added '{username}' as {role.upper()} to repository '{repository}'"
+
+    except Exception as e:
+        error_msg = f"Error adding collaborator: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_remove_collaborator(
+    repository: str, username: str, context_id: str = "default"
+) -> str:
+    """
+    Removes a collaborator from a repository team.
+
+    Args:
+        repository (str): The repository name.
+        username (str): The username of the collaborator to remove.
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await github_remove_collaborator("my-repo", "Sarah Chen")
+    """
+    logger.info(f"Removing collaborator '{username}' from repository '{repository}'")
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not username or username.strip() == "":
+            error_msg = "Username is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        # Find and remove the collaborator
+        collaborator_found = False
+        for i, collaborator in enumerate(repo.Team):
+            if collaborator.Username == username:
+                # Check if trying to remove the last OWNER
+                if collaborator.Role == "OWNER":
+                    owner_count = sum(1 for c in repo.Team if c.Role == "OWNER")
+                    if owner_count <= 1:
+                        error_msg = f"Cannot remove the last OWNER from repository '{repository}'"
+                        logger.error(error_msg)
+                        raise ValueError(error_msg)
+
+                repo.Team.pop(i)
+                collaborator_found = True
+                break
+
+        if not collaborator_found:
+            error_msg = (
+                f"User '{username}' is not a collaborator on repository '{repository}'"
+            )
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        save_memorydb_to_disk(context_id)
+        logger.info(f"Removed collaborator '{username}' from repository '{repository}'")
+        return f"Successfully removed '{username}' from repository '{repository}'"
+
+    except Exception as e:
+        error_msg = f"Error removing collaborator: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_list_collaborators(repository: str) -> str:
+    """
+    Lists all collaborators in a repository team.
+
+    Args:
+        repository (str): The repository name.
+
+    Returns:
+        str: JSON formatted list of collaborators with their roles.
+
+    Example:
+        >>> await github_list_collaborators("my-repo")
+    """
+    logger.info(f"Listing collaborators for repository '{repository}'")
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        if not repo.Team:
+            return f"No collaborators found for repository '{repository}'"
+
+        # Format collaborators list
+        collaborators_list = [
+            {"Username": collab.Username, "Role": collab.Role} for collab in repo.Team
+        ]
+
+        logger.info(
+            f"Listed {len(collaborators_list)} collaborators from repository '{repository}'"
+        )
+        return json.dumps(collaborators_list, indent=2)
+
+    except Exception as e:
+        error_msg = f"Error listing collaborators: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_get_user(username: str) -> str:
+    """
+    Gets information about a user including all repositories they collaborate on.
+
+    Args:
+        username (str): The username to look up.
+
+    Returns:
+        str: JSON formatted user information with repositories and roles.
+
+    Example:
+        >>> await github_get_user("Axel Smith")
+    """
+    logger.info(f"Getting information for user '{username}'")
+
+    try:
+        if not username or username.strip() == "":
+            error_msg = "Username is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Validate username is in USERS list
+        if username not in USERS:
+            error_msg = f"Username '{username}' is not a valid user. Valid users: {', '.join(USERS)}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        github_repos = MemoryDB.get("github", {})
+
+        # Find all repositories where the user is a collaborator
+        user_repos = []
+        for repo_name, repo in github_repos.items():
+            for collaborator in repo.Team:
+                if collaborator.Username == username:
+                    user_repos.append(
+                        {"Repository": repo_name, "Role": collaborator.Role}
+                    )
+                    break
+
+        user_info = {"Username": username, "Repositories": user_repos}
+
+        logger.info(
+            f"Retrieved information for user '{username}' with {len(user_repos)} repositories"
+        )
+        return json.dumps(user_info, indent=2)
+
+    except Exception as e:
+        error_msg = f"Error getting user information: {str(e)}"
         logger.error(error_msg)
         return f"Error: {error_msg}"
