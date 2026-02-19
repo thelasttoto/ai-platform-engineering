@@ -12,12 +12,12 @@ load_dotenv()
 # Modify these values for your specific agent
 # ==================================================
 AGENT_NAME = "devops"
-AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, GitHub repository management with secrets and team collaboration, and Jira project management."
+AGENT_DESCRIPTION = "An AI agent that provides DevOps capabilities including Terraform, Kubernetes, GitHub repository management with secrets, team collaboration, and branch protections, and Jira project management."
 
 agent_skill = AgentSkill(
     id="devops_agent_skill",
     name="DevOps Agent Skill",
-    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, view commit logs, manage secrets, and manage collaborators with role-based access), and manage Jira projects (create/delete projects, list projects, create/get/list tasks, update task status, and link projects to repositories).",
+    description="Provides capabilities to assist with DevOps operations and workflows. It allows to run terraform commands, interact with Kubernetes clusters, manage GitHub repositories (create/delete repositories, list repositories, create/delete/list branches, checkout, add files, commit changes, push branches, view commit logs, manage secrets, manage collaborators with role-based access, and manage branch protections), and manage Jira projects (create/delete projects, list projects, create/get/list tasks, update task status, and link projects to repositories).",
     tags=[
         "devops",
         "operations",
@@ -29,6 +29,7 @@ agent_skill = AgentSkill(
         "secrets",
         "team-management",
         "collaborators",
+        "branch-protection",
         "jira",
         "project-management",
     ],
@@ -49,6 +50,9 @@ agent_skill = AgentSkill(
         "Remove collaborator from repository 'my-app'",
         "List all collaborators for repository 'my-app'",
         "Get user information for 'Axel Smith' showing all repositories",
+        "Add branch protection 'FORCE_PUSHES_BLOCKED' to master branch in repository 'my-app'",
+        "Remove branch protection from branch 'develop' in repository 'my-app'",
+        "List all branch protections for master branch in repository 'my-app'",
         "Create a new Jira project called 'BACKEND'",
         "List all Jira projects",
         "Create a task 'Implement user authentication' in project 'BACKEND'",

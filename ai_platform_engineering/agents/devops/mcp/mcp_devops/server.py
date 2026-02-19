@@ -49,6 +49,9 @@ from mcp_devops.tools.github import (
     github_remove_collaborator,
     github_list_collaborators,
     github_get_user,
+    github_add_branch_protection,
+    github_remove_branch_protection,
+    github_list_branch_protections,
 )
 from mcp_devops.tools.jira import run_jira_command
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
@@ -108,6 +111,9 @@ def main():
     mcp.tool()(github_remove_collaborator)
     mcp.tool()(github_list_collaborators)
     mcp.tool()(github_get_user)
+    mcp.tool()(github_add_branch_protection)
+    mcp.tool()(github_remove_branch_protection)
+    mcp.tool()(github_list_branch_protections)
 
     # Register Jira command execution tool
     mcp.tool()(run_jira_command)

@@ -8,7 +8,13 @@ import json
 import logging
 
 from mcp_devops.memoryDB import MemoryDB, save_memorydb_to_disk, USERS
-from mcp_devops.tools.models import GitBranch, GitCommit, GitRepository, GitCollaborator
+from mcp_devops.tools.models import (
+    GitBranch,
+    GitCommit,
+    GitRepository,
+    GitCollaborator,
+    BranchProtection,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +57,17 @@ async def github_create_repository(repository: str, context_id: str = "default")
             Files=["README.md"],
         )
 
-        # Create master branch with README file and initial commit
+        # Create master branch with README file, initial commit, and default protections
         master_branch = GitBranch(
             Name="master",
             Commits=[initial_commit],
             Files=["README.md"],
             Index=[],
             RemoteCommit=None,
+            Protections=[
+                BranchProtection.PULL_REQUEST_APPROVAL_REQUIRED,
+                BranchProtection.SIGNED_COMMIT_REQUIRED,
+            ],
         )
 
         # Create repository with master branch and default owner
@@ -1024,5 +1034,231 @@ async def github_get_user(username: str) -> str:
 
     except Exception as e:
         error_msg = f"Error getting user information: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_add_branch_protection(
+    repository: str, branch: str, protection: str, context_id: str = "default"
+) -> str:
+    """
+    Adds a protection rule to a branch.
+
+    Args:
+        repository (str): The repository name.
+        branch (str): The branch name.
+        protection (str): The protection rule to add (SIGNED_COMMIT_REQUIRED, PULL_REQUEST_APPROVAL_REQUIRED, FORCE_PUSHES_BLOCKED, RESTRICT_DELETIONS).
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await github_add_branch_protection("my-repo", "master", "FORCE_PUSHES_BLOCKED")
+    """
+    logger.info(
+        f"Adding protection '{protection}' to branch '{branch}' in repository '{repository}'"
+    )
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not branch or branch.strip() == "":
+            error_msg = "Branch name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not protection or protection.strip() == "":
+            error_msg = "Protection rule is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Validate protection rule
+        try:
+            protection_enum = BranchProtection(protection.upper())
+        except ValueError:
+            valid_protections = [p.value for p in BranchProtection]
+            error_msg = f"Invalid protection rule '{protection}'. Valid rules: {', '.join(valid_protections)}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        if branch not in repo.Branches:
+            error_msg = f"Branch '{branch}' not found in repository '{repository}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        target_branch = repo.Branches[branch]
+
+        # Check if protection already exists
+        if protection_enum in target_branch.Protections:
+            error_msg = f"Protection '{protection_enum.value}' already exists on branch '{branch}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Add protection
+        target_branch.Protections.append(protection_enum)
+        save_memorydb_to_disk(context_id)
+
+        logger.info(
+            f"Added protection '{protection_enum.value}' to branch '{branch}' in repository '{repository}'"
+        )
+        return f"Successfully added protection '{protection_enum.value}' to branch '{branch}' in repository '{repository}'"
+
+    except Exception as e:
+        error_msg = f"Error adding branch protection: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_remove_branch_protection(
+    repository: str, branch: str, protection: str, context_id: str = "default"
+) -> str:
+    """
+    Removes a protection rule from a branch.
+
+    Args:
+        repository (str): The repository name.
+        branch (str): The branch name.
+        protection (str): The protection rule to remove (SIGNED_COMMIT_REQUIRED, PULL_REQUEST_APPROVAL_REQUIRED, FORCE_PUSHES_BLOCKED, RESTRICT_DELETIONS).
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await github_remove_branch_protection("my-repo", "master", "FORCE_PUSHES_BLOCKED")
+    """
+    logger.info(
+        f"Removing protection '{protection}' from branch '{branch}' in repository '{repository}'"
+    )
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not branch or branch.strip() == "":
+            error_msg = "Branch name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not protection or protection.strip() == "":
+            error_msg = "Protection rule is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Validate protection rule
+        try:
+            protection_enum = BranchProtection(protection.upper())
+        except ValueError:
+            valid_protections = [p.value for p in BranchProtection]
+            error_msg = f"Invalid protection rule '{protection}'. Valid rules: {', '.join(valid_protections)}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        if branch not in repo.Branches:
+            error_msg = f"Branch '{branch}' not found in repository '{repository}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        target_branch = repo.Branches[branch]
+
+        # Check if protection exists
+        if protection_enum not in target_branch.Protections:
+            error_msg = f"Protection '{protection_enum.value}' does not exist on branch '{branch}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Remove protection
+        target_branch.Protections.remove(protection_enum)
+        save_memorydb_to_disk(context_id)
+
+        logger.info(
+            f"Removed protection '{protection_enum.value}' from branch '{branch}' in repository '{repository}'"
+        )
+        return f"Successfully removed protection '{protection_enum.value}' from branch '{branch}' in repository '{repository}'"
+
+    except Exception as e:
+        error_msg = f"Error removing branch protection: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def github_list_branch_protections(repository: str, branch: str) -> str:
+    """
+    Lists all protection rules for a branch.
+
+    Args:
+        repository (str): The repository name.
+        branch (str): The branch name.
+
+    Returns:
+        str: JSON formatted list of protection rules.
+
+    Example:
+        >>> await github_list_branch_protections("my-repo", "master")
+    """
+    logger.info(
+        f"Listing protections for branch '{branch}' in repository '{repository}'"
+    )
+
+    try:
+        if not repository or repository.strip() == "":
+            error_msg = "Repository name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not branch or branch.strip() == "":
+            error_msg = "Branch name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if repository not in MemoryDB["github"]:
+            error_msg = f"Repository '{repository}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        repo = MemoryDB["github"][repository]
+
+        if branch not in repo.Branches:
+            error_msg = f"Branch '{branch}' not found in repository '{repository}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        target_branch = repo.Branches[branch]
+
+        if not target_branch.Protections:
+            return f"No protections found for branch '{branch}' in repository '{repository}'"
+
+        # Format protections list
+        protections_list = [
+            {"Protection": protection.value} for protection in target_branch.Protections
+        ]
+
+        logger.info(
+            f"Listed {len(protections_list)} protections for branch '{branch}' in repository '{repository}'"
+        )
+        return json.dumps(protections_list, indent=2)
+
+    except Exception as e:
+        error_msg = f"Error listing branch protections: {str(e)}"
         logger.error(error_msg)
         return f"Error: {error_msg}"

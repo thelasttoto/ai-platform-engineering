@@ -1,10 +1,28 @@
 # Copyright CNOE Contributors (https://cnoe.io)
 # SPDX-License-Identifier: Apache-2.0
 
+from enum import Enum
 from typing import List
 
 from pydantic import BaseModel
 from pydantic.fields import Field
+
+
+class BranchProtection(str, Enum):
+    """
+    Enum representing available branch protection rules.
+
+    Attributes:
+    - SIGNED_COMMIT_REQUIRED: Requires all commits to be signed.
+    - PULL_REQUEST_APPROVAL_REQUIRED: Requires pull request approval before merging.
+    - FORCE_PUSHES_BLOCKED: Blocks force pushes to the branch.
+    - RESTRICT_DELETIONS: Restricts deletion of the branch.
+    """
+
+    SIGNED_COMMIT_REQUIRED = "SIGNED_COMMIT_REQUIRED"
+    PULL_REQUEST_APPROVAL_REQUIRED = "PULL_REQUEST_APPROVAL_REQUIRED"
+    FORCE_PUSHES_BLOCKED = "FORCE_PUSHES_BLOCKED"
+    RESTRICT_DELETIONS = "RESTRICT_DELETIONS"
 
 
 class KubeResource(BaseModel):
@@ -118,6 +136,7 @@ class GitBranch(BaseModel):
     - Files (list[str]): List of files in this branch.
     - Index (list[str]): List of files staged for commit (index).
     - RemoteCommit (str | None): SHA of the last commit pushed to remote, or None if never pushed.
+    - Protections (list[BranchProtection]): List of branch protection rules applied to this branch.
     """
 
     Name: str = Field(description="The name of the branch.")
@@ -132,6 +151,9 @@ class GitBranch(BaseModel):
     )
     RemoteCommit: str | None = Field(
         default=None, description="SHA of the last commit pushed to remote."
+    )
+    Protections: list[BranchProtection] = Field(
+        default_factory=list, description="List of branch protection rules."
     )
 
 

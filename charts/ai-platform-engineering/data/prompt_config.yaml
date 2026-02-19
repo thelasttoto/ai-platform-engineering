@@ -96,7 +96,7 @@ agent_prompts:
       If the user's prompt is related to DevOps operations, assign the task to the DevOps agent. This includes:
       - Terraform operations (init, plan, apply, get) for infrastructure as code
       - Kubernetes cluster operations (list resources, get deployments, pods, services)
-      - GitHub repository simulation (create/delete repositories, list repositories, create/delete branches, list branches, checkout, add files, commit changes, push branches, view commit logs, set/get secrets, manage repository collaborators and teams with role-based access)
+      - GitHub repository simulation (create/delete repositories, list repositories, create/delete branches, list branches, checkout, add files, commit changes, push branches, view commit logs, set/get secrets, manage repository collaborators and teams with role-based access, manage branch protections)
       - Jira project management simulation (create/delete projects, list projects, create/get/list tasks, update task status, link projects to repositories)
       - File operations for DevOps workflows
       - Bash script execution for automation
@@ -173,6 +173,9 @@ agent_skill_examples:
     - "Remove collaborator 'Marcus Johnson' from repository 'my-app'"
     - "List all collaborators for repository 'my-app'"
     - "Get user information for 'Axel Smith' showing all repositories"
+    - "Add branch protection 'FORCE_PUSHES_BLOCKED' to master branch in repository 'my-app'"
+    - "Remove branch protection 'SIGNED_COMMIT_REQUIRED' from branch 'develop' in repository 'my-app'"
+    - "List all branch protections for master branch in repository 'my-app'"
     - "Create a new Jira project called 'BACKEND'"
     - "List all Jira projects"
     - "Create a task 'Implement user authentication' in project 'BACKEND'"
