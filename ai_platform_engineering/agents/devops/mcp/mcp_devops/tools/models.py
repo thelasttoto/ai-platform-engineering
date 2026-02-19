@@ -28,12 +28,13 @@ class BranchProtection(str, Enum):
 class CollaboratorRole(str, Enum):
     """
     Enum representing available collaborator roles.
-    
+
     Attributes:
     - OWNER: Repository owner with full permissions.
     - ADMIN: Administrator with elevated permissions.
     - VIEWER: Viewer with read-only permissions.
     """
+
     OWNER = "OWNER"
     ADMIN = "ADMIN"
     VIEWER = "VIEWER"

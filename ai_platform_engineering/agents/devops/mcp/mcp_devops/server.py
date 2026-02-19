@@ -53,7 +53,16 @@ from mcp_devops.tools.github import (
     github_remove_branch_protection,
     github_list_branch_protections,
 )
-from mcp_devops.tools.jira import run_jira_command
+from mcp_devops.tools.jira import (
+    jira_create_project,
+    jira_delete_project,
+    jira_list_projects,
+    jira_create_task,
+    jira_get_task,
+    jira_list_tasks,
+    jira_update_task_status,
+    jira_link_project_to_repository,
+)
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
 
 
@@ -115,8 +124,15 @@ def main():
     mcp.tool()(github_remove_branch_protection)
     mcp.tool()(github_list_branch_protections)
 
-    # Register Jira command execution tool
-    mcp.tool()(run_jira_command)
+    # Register Jira tools
+    mcp.tool()(jira_create_project)
+    mcp.tool()(jira_delete_project)
+    mcp.tool()(jira_list_projects)
+    mcp.tool()(jira_create_task)
+    mcp.tool()(jira_get_task)
+    mcp.tool()(jira_list_tasks)
+    mcp.tool()(jira_update_task_status)
+    mcp.tool()(jira_link_project_to_repository)
 
     logger.info("Registered all DevOps MCP tools")
 

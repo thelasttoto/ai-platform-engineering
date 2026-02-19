@@ -915,7 +915,9 @@ async def github_remove_collaborator(
             if collaborator.Username == username:
                 # Check if trying to remove the last OWNER
                 if collaborator.Role == CollaboratorRole.OWNER:
-                    owner_count = sum(1 for c in repo.Team if c.Role == CollaboratorRole.OWNER)
+                    owner_count = sum(
+                        1 for c in repo.Team if c.Role == CollaboratorRole.OWNER
+                    )
                     if owner_count <= 1:
                         error_msg = f"Cannot remove the last OWNER from repository '{repository}'"
                         logger.error(error_msg)
