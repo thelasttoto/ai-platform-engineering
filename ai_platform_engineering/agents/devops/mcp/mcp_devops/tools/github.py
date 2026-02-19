@@ -14,6 +14,7 @@ from mcp_devops.tools.models import (
     GitRepository,
     GitCollaborator,
     BranchProtection,
+    CollaboratorRole,
 )
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ async def github_create_repository(repository: str, context_id: str = "default")
         )
 
         # Create repository with master branch and default owner
-        owner = GitCollaborator(Username="Axel Smith", Role="OWNER")
+        owner = GitCollaborator(Username="Axel Smith", Role=CollaboratorRole.OWNER)
         new_repo = GitRepository(
             Name=repository,
             Branches={"master": master_branch},
@@ -833,8 +834,10 @@ async def github_add_collaborator(
             raise ValueError(error_msg)
 
         # Validate role
-        valid_roles = ["OWNER", "ADMIN", "VIEWER"]
-        if role.upper() not in valid_roles:
+        try:
+            role_enum = CollaboratorRole(role.upper())
+        except ValueError:
+            valid_roles = [r.value for r in CollaboratorRole]
             error_msg = f"Invalid role '{role}'. Valid roles: {', '.join(valid_roles)}"
             logger.error(error_msg)
             raise ValueError(error_msg)
@@ -854,14 +857,14 @@ async def github_add_collaborator(
                 raise ValueError(error_msg)
 
         # Add collaborator
-        new_collaborator = GitCollaborator(Username=username, Role=role.upper())
+        new_collaborator = GitCollaborator(Username=username, Role=role_enum)
         repo.Team.append(new_collaborator)
         save_memorydb_to_disk(context_id)
 
         logger.info(
             f"Added collaborator '{username}' with role '{role}' to repository '{repository}'"
         )
-        return f"Successfully added '{username}' as {role.upper()} to repository '{repository}'"
+        return f"Successfully added '{username}' as {role_enum.value} to repository '{repository}'"
 
     except Exception as e:
         error_msg = f"Error adding collaborator: {str(e)}"
@@ -911,8 +914,8 @@ async def github_remove_collaborator(
         for i, collaborator in enumerate(repo.Team):
             if collaborator.Username == username:
                 # Check if trying to remove the last OWNER
-                if collaborator.Role == "OWNER":
-                    owner_count = sum(1 for c in repo.Team if c.Role == "OWNER")
+                if collaborator.Role == CollaboratorRole.OWNER:
+                    owner_count = sum(1 for c in repo.Team if c.Role == CollaboratorRole.OWNER)
                     if owner_count <= 1:
                         error_msg = f"Cannot remove the last OWNER from repository '{repository}'"
                         logger.error(error_msg)

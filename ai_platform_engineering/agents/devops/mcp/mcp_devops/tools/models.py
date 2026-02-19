@@ -25,6 +25,20 @@ class BranchProtection(str, Enum):
     RESTRICT_DELETIONS = "RESTRICT_DELETIONS"
 
 
+class CollaboratorRole(str, Enum):
+    """
+    Enum representing available collaborator roles.
+    
+    Attributes:
+    - OWNER: Repository owner with full permissions.
+    - ADMIN: Administrator with elevated permissions.
+    - VIEWER: Viewer with read-only permissions.
+    """
+    OWNER = "OWNER"
+    ADMIN = "ADMIN"
+    VIEWER = "VIEWER"
+
+
 class KubeResource(BaseModel):
     """
     A Pydantic model representing a Kubernetes resource along with associated metadata.
@@ -117,11 +131,11 @@ class GitCollaborator(BaseModel):
 
     Attributes:
     - Username (str): The username of the collaborator.
-    - Role (str): The role of the collaborator (OWNER, ADMIN, VIEWER).
+    - Role (CollaboratorRole): The role of the collaborator (OWNER, ADMIN, VIEWER).
     """
 
     Username: str = Field(description="The username of the collaborator.")
-    Role: str = Field(
+    Role: CollaboratorRole = Field(
         description="The role of the collaborator (OWNER, ADMIN, VIEWER)."
     )
 
