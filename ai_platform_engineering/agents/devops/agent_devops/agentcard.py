@@ -61,6 +61,8 @@ agent_skill = AgentSkill(
         "Get the description of task 'BACKEND-1'",
         "List all tasks in project 'BACKEND'",
         "Update task 'BACKEND-1' status to 'in_progress'",
+        "Update task 'BACKEND-1' title to 'New feature: user authentication'",
+        "Update task 'BACKEND-1' description with new requirements",
         "Link Jira project 'BACKEND' to GitHub repository 'my-app'",
     ],
 )

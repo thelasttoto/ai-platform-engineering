@@ -62,6 +62,7 @@ from mcp_devops.tools.jira import (
     jira_get_task_description,
     jira_list_tasks,
     jira_update_task_status,
+    jira_update_task,
     jira_link_project_to_repository,
 )
 from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
@@ -134,6 +135,7 @@ def main():
     mcp.tool()(jira_get_task_description)
     mcp.tool()(jira_list_tasks)
     mcp.tool()(jira_update_task_status)
+    mcp.tool()(jira_update_task)
     mcp.tool()(jira_link_project_to_repository)
 
     logger.info("Registered all DevOps MCP tools")

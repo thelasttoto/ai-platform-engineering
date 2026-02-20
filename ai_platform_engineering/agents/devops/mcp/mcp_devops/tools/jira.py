@@ -440,6 +440,86 @@ async def jira_update_task_status(
         return f"Error: {error_msg}"
 
 
+async def jira_update_task(
+    project: str,
+    task_id: str,
+    title: str = None,
+    description: str = None,
+    context_id: str = "default",
+) -> str:
+    """
+    Updates the title and/or description of a task.
+
+    Args:
+        project (str): The project name.
+        task_id (str): The task ID.
+        title (str, optional): The new title. If None, title is not updated.
+        description (str, optional): The new description. If None, description is not updated.
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: The result of the command execution.
+
+    Example:
+        >>> await jira_update_task("my-project", "MY-PROJECT-1", title="New title")
+        >>> await jira_update_task("my-project", "MY-PROJECT-1", description="New description")
+        >>> await jira_update_task("my-project", "MY-PROJECT-1", title="New title", description="New description")
+    """
+    logger.info(f"Updating task '{task_id}' in project '{project}'")
+
+    try:
+        if not project or project.strip() == "":
+            error_msg = "Project name is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not task_id or task_id.strip() == "":
+            error_msg = "Task ID is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if title is None and description is None:
+            error_msg = "At least one of title or description must be provided"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if project not in MemoryDB["jira"]:
+            error_msg = f"Project '{project}' not found"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        proj = MemoryDB["jira"][project]
+
+        if task_id not in proj.Tasks:
+            error_msg = f"Task '{task_id}' not found in project '{project}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        task = proj.Tasks[task_id]
+        updates = []
+
+        if title is not None:
+            old_title = task.Title
+            task.Title = title
+            updates.append(f"title from '{old_title}' to '{title}'")
+            logger.info(f"Updated task '{task_id}' title to '{title}'")
+
+        if description is not None:
+            task.Description = description
+            updates.append("description")
+            logger.info(f"Updated task '{task_id}' description")
+
+        save_memorydb_to_disk(context_id)
+        update_msg = " and ".join(updates)
+        logger.info(f"Updated task '{task_id}' {update_msg} in project '{project}'")
+        return f"Successfully updated task '{task_id}' {update_msg}"
+
+    except Exception as e:
+        error_msg = f"Error updating task: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
 async def jira_link_project_to_repository(
     project: str, repository: str, context_id: str = "default"
 ) -> str:
