@@ -30,7 +30,12 @@ logger = logging.getLogger(__name__)
 from mcp_devops.tools.terraform import run_terraform_command
 from mcp_devops.tools.file_operations import read_local_file, write_local_file
 from mcp_devops.tools.bash import run_bash_script
-from mcp_devops.tools.kubernetes import run_kubernetes_command
+from mcp_devops.tools.kubernetes import (
+    kubernetes_get,
+    kubernetes_describe,
+    kubernetes_apply,
+    kubernetes_delete,
+)
 from mcp_devops.tools.github import (
     github_create_repository,
     github_delete_repository,
@@ -102,8 +107,11 @@ def main():
     # Register bash script execution tool
     mcp.tool()(run_bash_script)
 
-    # Register Kubernetes command execution tool
-    mcp.tool()(run_kubernetes_command)
+    # Register Kubernetes tools
+    mcp.tool()(kubernetes_get)
+    mcp.tool()(kubernetes_describe)
+    mcp.tool()(kubernetes_apply)
+    mcp.tool()(kubernetes_delete)
 
     # Register GitHub tools
     mcp.tool()(github_create_repository)

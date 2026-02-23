@@ -14,97 +14,239 @@ from mcp_devops.memoryDB import MemoryDB
 
 logger = logging.getLogger("mcp_tools")
 
+# Kubernetes resource types
+KubernetesResourceType = Literal[
+    "all",
+    "deployment",
+    "service",
+    "pod",
+    "statefulset",
+    "daemonset",
+    "configmap",
+    "secret",
+    "horizontal_pod_autoscaler",
+    "ingress",
+]
 
-async def run_kubernetes_command(
-    command: str,
-    type: Literal[
-        "all",
-        "deployment",
-        "service",
-        "pod",
-        "statefulset",
-        "daemonset",
-        "configmap",
-        "secret",
-        "horizontal_pod_autoscaler",
-        "ingress",
-    ],
+
+async def kubernetes_get(
+    resource_type: KubernetesResourceType,
     namespace: str,
     name: str = None,
-    flags: str = None,
     context_id: str = "default",
 ) -> str:
     """
-    Executes kubectl commands (e.g., get, describe, apply, delete).
+    Gets Kubernetes resources from a namespace.
 
     Args:
-        command (str): The kubectl command to execute (e.g., "get", "describe", "apply", "delete").
-        type (Literal["all", "deployment", "service", "pod", "statefulset", "daemonset", "configmap", "secret", "horizontal_pod_autoscaler", "ingress"]): The Kubernetes resource type (e.g., "pod", "deployment", "service").
+        resource_type (Literal): The Kubernetes resource type (e.g., "pod", "deployment", "service").
         namespace (str): The Kubernetes namespace.
-        name (str, optional): The resource name. Defaults to None.
-        flags (str, optional): Additional kubectl flags (e.g., "--context dev"). Defaults to None.
+        name (str, optional): The resource name. Defaults to None (returns all resources of the type).
         context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
 
     Returns:
-        str: The result of the kubectl command execution.
+        str: JSON formatted list of resources.
 
     Example:
-        >>> await run_kubernetes_command("get", "pods", "kube-system", context_id="project-123")
-
+        >>> await kubernetes_get("pod", "kube-system")
+        >>> await kubernetes_get("deployment", "default", name="my-app")
     """
     logger.info(
-        "Executing Kubernetes command: %s, type: %s, namespace: %s, name: %s, flags: %s, context_id: %s",
-        command,
-        type,
-        namespace,
-        name,
-        flags,
-        context_id,
+        f"Getting Kubernetes resources: type={resource_type}, namespace={namespace}, name={name}, context_id={context_id}"
     )
 
-    if not command:
-        error_msg = "Kubernetes command is required"
-        logger.error(error_msg)
-        return f"Error: {error_msg}"
-
-    if not type:
-        error_msg = "Kubernetes resource type is required"
-        logger.error(error_msg)
-        return f"Error: {error_msg}"
-
-    if not namespace:
-        error_msg = "Kubernetes namespace is required"
-        logger.error(error_msg)
-        return f"Error: {error_msg}"
-
     try:
-        if command == "get":
-            if namespace not in MemoryDB.get("kubernetes", {}) and namespace != "all":
-                error_msg = f"Namespace '{namespace}' not found in MemoryDB"
-                logger.error(error_msg)
-                return f"Error: {error_msg}"
+        if not resource_type:
+            error_msg = "Kubernetes resource type is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
 
-            result = []
-            kubernetes_ns = MemoryDB.get("kubernetes", {}).get(namespace)
-            if kubernetes_ns:
-                for resource in kubernetes_ns.Resources:
-                    if not _is_equal_type(type, resource.Type):
-                        continue
-                    if name and resource.Name != name:
-                        continue
-                    result.append(resource.model_dump())
+        if not namespace:
+            error_msg = "Kubernetes namespace is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
 
-            logger.info(
-                f"Found {len(result)} resources matching type '{type}' in namespace '{namespace}'"
-            )
-            logger.debug(f"Resources found: {result}")
-            return json.dumps(result, indent=2)
+        if namespace not in MemoryDB.get("kubernetes", {}) and namespace != "all":
+            error_msg = f"Namespace '{namespace}' not found in MemoryDB"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
 
-        return "To be implemented"
+        result = []
+        kubernetes_ns = MemoryDB.get("kubernetes", {}).get(namespace)
+        if kubernetes_ns:
+            for resource in kubernetes_ns.Resources:
+                if not _is_equal_type(resource_type, resource.Type):
+                    continue
+                if name and resource.Name != name:
+                    continue
+                result.append(resource.model_dump())
+
+        logger.info(
+            f"Found {len(result)} resources matching type '{resource_type}' in namespace '{namespace}'"
+        )
+        logger.debug(f"Resources found: {result}")
+        return json.dumps(result, indent=2)
 
     except Exception as e:
-        logger.exception("Error executing Kubernetes command")
-        return f"Error executing Kubernetes command: {str(e)}"
+        error_msg = f"Error getting Kubernetes resources: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def kubernetes_describe(
+    resource_type: KubernetesResourceType,
+    namespace: str,
+    name: str,
+    context_id: str = "default",
+) -> str:
+    """
+    Describes a specific Kubernetes resource in detail.
+
+    Args:
+        resource_type (Literal): The Kubernetes resource type (e.g., "pod", "deployment", "service").
+        namespace (str): The Kubernetes namespace.
+        name (str): The resource name.
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: Detailed description of the resource.
+
+    Example:
+        >>> await kubernetes_describe("pod", "default", "my-app-pod")
+    """
+    logger.info(
+        f"Describing Kubernetes resource: type={resource_type}, namespace={namespace}, name={name}, context_id={context_id}"
+    )
+
+    try:
+        if not resource_type:
+            error_msg = "Kubernetes resource type is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not namespace:
+            error_msg = "Kubernetes namespace is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not name:
+            error_msg = "Resource name is required for describe command"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Use kubernetes_get to fetch the resource
+        resources_json = await kubernetes_get(
+            resource_type, namespace, name, context_id
+        )
+        resources = json.loads(resources_json)
+
+        if not resources:
+            error_msg = f"Resource '{name}' of type '{resource_type}' not found in namespace '{namespace}'"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Return detailed description
+        logger.info(f"Described resource '{name}' in namespace '{namespace}'")
+        return json.dumps(resources[0], indent=2)
+
+    except Exception as e:
+        error_msg = f"Error describing Kubernetes resource: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def kubernetes_apply(
+    manifest_path: str,
+    namespace: str = "default",
+    context_id: str = "default",
+) -> str:
+    """
+    Applies a Kubernetes manifest file.
+
+    Args:
+        manifest_path (str): Path to the Kubernetes manifest file (YAML or JSON).
+        namespace (str, optional): The Kubernetes namespace. Defaults to "default".
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: Result of the apply operation.
+
+    Example:
+        >>> await kubernetes_apply("/path/to/deployment.yaml", "production")
+    """
+    logger.info(
+        f"Applying Kubernetes manifest: manifest_path={manifest_path}, namespace={namespace}, context_id={context_id}"
+    )
+
+    try:
+        if not manifest_path:
+            error_msg = "Manifest path is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # This is a simulation - actual implementation would parse and apply the manifest
+        logger.warning(
+            "kubernetes_apply is not fully implemented - this is a simulation"
+        )
+        return f"Note: kubernetes_apply is not fully implemented. Would apply manifest from '{manifest_path}' to namespace '{namespace}'"
+
+    except Exception as e:
+        error_msg = f"Error applying Kubernetes manifest: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
+
+
+async def kubernetes_delete(
+    resource_type: KubernetesResourceType,
+    namespace: str,
+    name: str,
+    context_id: str = "default",
+) -> str:
+    """
+    Deletes a Kubernetes resource.
+
+    Args:
+        resource_type (Literal): The Kubernetes resource type (e.g., "pod", "deployment", "service").
+        namespace (str): The Kubernetes namespace.
+        name (str): The resource name.
+        context_id (str, optional): Context identifier for organizing operations. Defaults to "default".
+
+    Returns:
+        str: Result of the delete operation.
+
+    Example:
+        >>> await kubernetes_delete("deployment", "default", "my-app")
+    """
+    logger.info(
+        f"Deleting Kubernetes resource: type={resource_type}, namespace={namespace}, name={name}, context_id={context_id}"
+    )
+
+    try:
+        if not resource_type:
+            error_msg = "Kubernetes resource type is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not namespace:
+            error_msg = "Kubernetes namespace is required"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        if not name:
+            error_msg = "Resource name is required for delete command"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # This is a simulation - actual implementation would delete from MemoryDB
+        logger.warning(
+            "kubernetes_delete is not fully implemented - this is a simulation"
+        )
+        return f"Note: kubernetes_delete is not fully implemented. Would delete {resource_type} '{name}' from namespace '{namespace}'"
+
+    except Exception as e:
+        error_msg = f"Error deleting Kubernetes resource: {str(e)}"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
 
 
 def process_kubernetes_resources(resources_content: str, resource_type: str) -> str:

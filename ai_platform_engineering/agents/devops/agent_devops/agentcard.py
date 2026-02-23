@@ -36,8 +36,10 @@ agent_skill = AgentSkill(
     examples=[
         'apply terraform configuration \'resource "aws_instance" "example" { ... }\'',
         "run terraform command 'plan' for terraform configuration content 'resource \"aws_instance\" \"example\" { ... }'",
-        "List resources on our Kubernetes cluster.",
-        "Get cluster nodes list in our Kubernetes environment.",
+        "Get all pods in namespace 'kube-system'",
+        "Get deployment 'my-app' in namespace 'production'",
+        "Describe pod 'nginx-pod' in namespace 'default'",
+        "Delete deployment 'old-app' from namespace 'staging'",
         "Create a new repository called 'my-app'",
         "List all repositories",
         "Create a feature branch 'feature-auth' in repository 'my-app'",
