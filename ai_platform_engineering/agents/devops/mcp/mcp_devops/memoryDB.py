@@ -7,7 +7,8 @@ import os
 from mcp_devops.tools.models import KubeNamespace, GitRepository, JiraProject
 
 # Base directory for all file operations (same as file_operations.py)
-BASE_DIR = "/var/tmp/caipe/devops"
+# Can be overridden with MCP_DEVOPS_DB_DIR environment variable
+BASE_DIR = os.getenv("MCP_DEVOPS_DB_DIR", "/var/tmp/caipe/devops")
 
 MemoryDB = {"kubernetes": {}, "github": {}, "jira": {}}
 

@@ -65,7 +65,7 @@ from mcp_devops.tools.jira import (
     jira_update_task,
     jira_link_project_to_repository,
 )
-from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB
+from mcp_devops.memoryDB import load_memorydb_from_disk, MemoryDB, BASE_DIR
 
 
 def main():
@@ -83,6 +83,7 @@ def main():
     SERVER_NAME = os.getenv("SERVER_NAME", "DEVOPS")
     logger.info("*" * 80)
     logger.info(f"MCP Server name: {SERVER_NAME}")
+    logger.info(f"Database directory: {BASE_DIR}")
     logger.info("*" * 80)
 
     # Create server instance
