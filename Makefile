@@ -57,6 +57,10 @@ build-docker:  ## Build the Docker image
 	@echo "Building the Docker image..."
 	@docker build -t $(APP_NAME):latest -f build/Dockerfile .
 
+build-dockerbullseyes:  ## Build the Docker image
+	echo "Building the bullseyes Docker image..."
+	DOCKER_BUILDKIT=1 docker build -t $(APP_NAME):bullseyes -f build/Dockerfile.bullseyes .
+
 ## ========== Generate Docker Compose ==========
 
 PERSONAS ?= p2p-basic

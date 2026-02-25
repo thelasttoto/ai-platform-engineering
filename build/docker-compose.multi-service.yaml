@@ -1,0 +1,42 @@
+services:
+  caipe-all-services:
+    build:
+      context: ..
+      dockerfile: build/Dockerfile.bullseyes.test
+    image: ai-platform-engineering:bullseyes
+    container_name: caipe-all-services
+    ports:
+      - "8000:8000"   # multi_agents
+      - "8013:8013"   # devops agent
+      - "18004:18004" # mcp_devops
+    environment:
+      - LOG_LEVEL=INFO
+      - ENABLE_DEVOPS=true
+      - METRICS_ENABLED=TRUE
+      - ENABLE_TRACING=FALSE
+      - A2A_TRANSPORT=p2p
+      - SLIM_ENDPOINT=http://slim-dataplane:46357
+      - LLM_PROVIDER=azure-openai
+      - AZURE_OPENAI_API_KEY=sk-0Lzf_txQJtA2HruHEJ7yIQ
+      - AZURE_OPENAI_API_VERSION=2024-08-01-preview
+      - AZURE_OPENAI_DEPLOYMENT=azure/gpt-4o
+      - AZURE_OPENAI_ENDPOINT=https://litellm.prod.outshift.ai/
+      - LLM_STREAMING=false
+      - AZURE_OPENAI_STREAMING=false
+      - DEVOPS_AGENT_HOST=localhost
+      - DEVOPS_AGENT_PORT=8013
+
+      - MCP_MODE=http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=18004
+      - SERVER_NAME=DEVOPS
+      - MCP_DEVOPS_DB_DIR=/var/tmp/caipe/devops
+    volumes:
+      - /Users/ataldir/Documents/temp/caipe:/var/tmp/caipe
+    restart: no
+    networks:
+      - caipe-network
+
+networks:
+  caipe-network:
+    driver: bridge

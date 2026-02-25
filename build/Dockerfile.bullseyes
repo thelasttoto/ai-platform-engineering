@@ -1,0 +1,87 @@
+# Multi-service Dockerfile for AI Platform Engineering
+# 
+# This Dockerfile runs three applications in the same container:
+# - multi_agents: Main AI Platform Engineering multi-agent system (port 8000)
+# - devops agent: DevOps A2A agent (port 8013)
+# - mcp_devops: MCP DevOps server (port 18004)
+#
+# Usage:
+#   docker build -f build/Dockerfile.bullseyes.test -t caipe:test .
+#   docker run -p 8000:8000 -p 8013:8013 -p 18004:18004 caipe:test
+#
+# ---------- Stage 1: Build dependencies ----------
+FROM python:3.13-slim AS builder
+
+# Install system dependencies and uv in one layer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    git \
+    make \
+    && pip install uv \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy the entire project structure
+COPY --chown=root:root . /app/
+
+WORKDIR /app
+
+# Sync dependencies for all three applications
+# 1. Root project (multi_agents)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    UV_HTTP_TIMEOUT=300 uv sync --locked --no-dev
+
+# 2. DevOps agent
+WORKDIR /app/ai_platform_engineering/agents/devops
+
+# Create README.md if not present (due to .dockerignore)
+RUN [ ! -f "README.md" ] && echo "# README" > README.md || true
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    UV_HTTP_TIMEOUT=300 uv sync --locked --no-dev
+
+# 3. MCP DevOps server
+WORKDIR /app/ai_platform_engineering/agents/devops/mcp
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    UV_HTTP_TIMEOUT=300 uv sync --locked --no-dev
+
+# ---------- Stage 2: Final runtime image ----------
+FROM python:3.13-slim
+
+# Install runtime dependencies including supervisord
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    supervisor \
+    curl \
+    make \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create appuser in final image
+RUN groupadd -r appuser && useradd -r -g appuser -u 1001 -m appuser
+
+WORKDIR /app
+
+# Set env vars for uv & PATH
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Copy all venvs & code from builder
+COPY --from=builder --chown=appuser:appuser /app /app
+
+# Copy entrypoint script
+RUN chmod +x /app/bullseyes_entrypoint.sh
+
+# Create supervisor config directory
+RUN mkdir -p /var/log/supervisor
+RUN mkdir -p /var/run
+
+# Note: Running as root to allow writing to mounted volumes
+# If volume is mounted from host, container needs permissions to write to it
+
+# Expose ports for all services
+EXPOSE 8000 8013 18004
+
+ENTRYPOINT ["/app/bullseyes_entrypoint.sh"]
